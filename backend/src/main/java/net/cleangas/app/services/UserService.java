@@ -2,7 +2,10 @@ package net.cleangas.app.services;
 
 import net.cleangas.app.data.User;
 import net.cleangas.app.data.repository.UserRepository;
+import net.cleangas.app.exceptions.NotFoundException;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
@@ -21,7 +24,7 @@ public class UserService {
 
     public User getById(Long id) {
         return repository.findById(id)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+                .orElseThrow(() -> new NotFoundException("User not found"));
     }
 
     public User create(User user) {
