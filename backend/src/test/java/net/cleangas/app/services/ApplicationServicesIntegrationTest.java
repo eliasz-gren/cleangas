@@ -14,6 +14,10 @@ import net.cleangas.app.exceptions.NotFoundException;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
@@ -71,12 +75,20 @@ class ApplicationServicesIntegrationTest {
     }
 
     private ChargingStation createStation(int connectors) {
+        return createStation(connectors, "Wroclaw", "CleanGas");
+    }
+
+    private ChargingStation createStation(
+            int connectors,
+            String city,
+            String vendor
+    ) {
         ChargingStation station = ChargingStation.builder()
                 .longitude(new BigDecimal("17.06100000"))
                 .latitude(new BigDecimal("51.11000000"))
                 .address("Test Street " + UUID.randomUUID())
-                .city("Wroclaw")
-                .vendor("CleanGas")
+                .city(city)
+                .vendor(vendor)
                 .power(150)
                 .connectorAmount(connectors)
                 .connectorType("CCS")
@@ -171,31 +183,96 @@ class ApplicationServicesIntegrationTest {
         // Given
         createStation(2);
         createStation(4);
+        Pageable pageable = PageRequest.of(
+                0, 10, Sort.by("id").ascending()
+        );
 
         // When
-        List<ChargingStationResponse> stations =
-                stationService.getAllStations();
+        Page<ChargingStationResponse> stations =
+                stationService.getStations(null, null, pageable);
 
         // Then
-        assertTrue(stations.size() >= 2);
+        assertTrue(stations.getTotalElements() >= 2);
+        assertFalse(stations.getContent().isEmpty());
+        assertTrue(stations.getContent().size() <= 10);
     }
 
     @Test
     void stationServiceFiltersStationsByCity() {
         // Given
         createStation(2);
+        Pageable pageable = PageRequest.of(0, 10);
 
         // When
-        List<ChargingStationResponse> stations =
-                stationService.getStationsByCity("Wroclaw");
+        Page<ChargingStationResponse> stations =
+                stationService.getStations("Wroclaw", null, pageable);
 
         // Then
-        assertFalse(stations.isEmpty());
+        assertFalse(stations.getContent().isEmpty());
         assertTrue(
-                stations.stream().allMatch(
+                stations.getContent().stream().allMatch(
                         station -> station.city().equals("Wroclaw")
                 )
         );
+    }
+
+    @Test
+    void stationServiceFiltersStationsByVendor() {
+        // Given
+        createStation(2, "Wroclaw", "GreenVolts");
+        Pageable pageable = PageRequest.of(0, 10);
+
+        // When
+        Page<ChargingStationResponse> stations =
+                stationService.getStations(null, "GreenVolts", pageable);
+
+        // Then
+        assertFalse(stations.getContent().isEmpty());
+        assertTrue(
+                stations.getContent().stream().allMatch(
+                        station -> station.vendor().equals("GreenVolts")
+                )
+        );
+    }
+
+    @Test
+    void stationServiceFiltersStationsByCityAndVendor() {
+        // Given
+        createStation(2, "Gdansk", "GreenVolts");
+        Pageable pageable = PageRequest.of(0, 10);
+
+        // When
+        Page<ChargingStationResponse> stations =
+                stationService.getStations("Gdansk", "GreenVolts", pageable);
+
+        // Then
+        assertFalse(stations.getContent().isEmpty());
+        assertTrue(
+                stations.getContent().stream().allMatch(
+                        station -> station.city().equals("Gdansk")
+                                && station.vendor().equals("GreenVolts")
+                )
+        );
+    }
+
+    @Test
+    void stationServiceReturnsCorrectPage() {
+        // Given
+        createStation(2);
+        createStation(2);
+        createStation(2);
+        Pageable pageable = PageRequest.of(0, 2);
+
+        // When
+        Page<ChargingStationResponse> result =
+                stationService.getStations(null, null, pageable);
+
+        // Then
+        assertEquals(2, result.getContent().size());
+        assertEquals(2, result.getSize());
+        assertEquals(0, result.getNumber());
+        assertTrue(result.getTotalElements() >= 3);
+        assertTrue(result.getTotalPages() >= 2);
     }
 
 

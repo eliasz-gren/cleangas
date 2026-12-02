@@ -1,13 +1,11 @@
-
 package net.cleangas.app.services;
 
-import net.cleangas.app.data.ChargingStation;
 import net.cleangas.app.data.repository.ChargingStationRepository;
 import net.cleangas.app.dto.ChargingStationResponse;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
-
-import java.util.List;
 
 @Service
 public class ChargingStationService {
@@ -18,15 +16,29 @@ public class ChargingStationService {
         this.repository = repository;
     }
 
-    public List<ChargingStationResponse> getAllStations() {
-        return repository.findAll().stream()
-                .map(ChargingStationResponse::from)
-                .toList();
-    }
+    public Page<ChargingStationResponse> getStations(
+            String city,
+            String vendor,
+            Pageable pageable
+    ) {
+        if (city != null && !city.isBlank()
+                && vendor != null && !vendor.isBlank()) {
 
-    public List<ChargingStationResponse> getStationsByCity(String city) {
-        return repository.findByCity(city).stream()
-                .map(ChargingStationResponse::from)
-                .toList();
+            return repository.findByCityAndVendor(city, vendor, pageable)
+                    .map(ChargingStationResponse::from);
+        }
+
+        if (city != null && !city.isBlank()) {
+            return repository.findByCity(city, pageable)
+                    .map(ChargingStationResponse::from);
+        }
+
+        if (vendor != null && !vendor.isBlank()) {
+            return repository.findByVendor(vendor, pageable)
+                    .map(ChargingStationResponse::from);
+        }
+
+        return repository.findAll(pageable)
+                .map(ChargingStationResponse::from);
     }
 }

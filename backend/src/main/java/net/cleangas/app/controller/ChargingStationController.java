@@ -1,12 +1,14 @@
-
 package net.cleangas.app.controller;
 
 import net.cleangas.app.dto.ChargingStationResponse;
 import net.cleangas.app.services.ChargingStationService;
 
-import org.springframework.web.bind.annotation.*;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 
-import java.util.List;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/stations")
@@ -19,13 +21,15 @@ public class ChargingStationController {
     }
 
     @GetMapping
-    public List<ChargingStationResponse> getStations(
-            @RequestParam(required = false) String city
+    public Page<ChargingStationResponse> getStations(
+            @RequestParam(required = false) String city,
+            @RequestParam(required = false) String vendor,
+            @PageableDefault(
+                    size = 10,
+                    sort = "id",
+                    direction = Sort.Direction.ASC
+            ) Pageable pageable
     ) {
-        if (city != null && !city.isBlank()) {
-            return service.getStationsByCity(city);
-        }
-
-        return service.getAllStations();
+        return service.getStations(city, vendor, pageable);
     }
 }
