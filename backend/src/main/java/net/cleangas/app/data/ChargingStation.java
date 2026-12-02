@@ -5,6 +5,7 @@ import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
 import lombok.Builder;
+import lombok.Getter;
 
 import java.math.BigDecimal;
 
@@ -14,51 +15,63 @@ public class ChargingStation {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Getter
     private Long id;
 
     @DecimalMin("-180.0")
     @DecimalMax("180.0")
     @Column(precision = 10, scale = 8)
+    @Getter
     private BigDecimal longitude;
 
     @DecimalMin("-90.0")
     @DecimalMax("90.0")
     @Column(precision = 10, scale = 8)
+    @Getter
     private BigDecimal latitude;
 
     @NotBlank
     @Column(nullable = false)
+    @Getter
     private String address;
 
     @NotBlank
     @Column(nullable = false)
+    @Getter
     private String city;
 
     @NotBlank
     @Column(nullable = false)
+    @Getter
     private String vendor;
 
     @Column(nullable = false)
     @DecimalMin("1")
+    @Getter
     private int power;
 
-    @Column(nullable = false)
+    @Column(name = "connector_amount", nullable = false)
     @DecimalMin("1")
-    private int connector_amount;
+    @Getter
+    private int connectorAmount;
 
     @NotBlank
-    @Column(nullable = false)
-    private String connector_type;
+    @Column(name = "connector_type", nullable = false)
+    @Getter
+    private String connectorType;
 
-    @Column(precision = 19, scale = 4)
-    private BigDecimal price_per_kwh;
+    @Column(name = "price_per_kwh", precision = 19, scale = 4)
+    @Getter
+    private BigDecimal pricePerKwh;
 
-    protected ChargingStation(){
+    protected ChargingStation() {
 
     }
 
     @Builder
-    public ChargingStation(Long id, BigDecimal longitude, BigDecimal latitude, String address, String city, String vendor, int power, int connector_amount, String connector_type, BigDecimal price_per_kwh) {
+    public ChargingStation(Long id, BigDecimal longitude, BigDecimal latitude, String address,
+                           String city, String vendor, int power, int connectorAmount, String connectorType,
+                           BigDecimal pricePerKwh) {
         this.id = id;
         this.longitude = longitude;
         this.latitude = latitude;
@@ -66,8 +79,8 @@ public class ChargingStation {
         this.city = city;
         this.vendor = vendor;
         this.power = power;
-        this.connector_amount = connector_amount;
-        this.connector_type = connector_type;
-        this.price_per_kwh = price_per_kwh;
+        this.connectorAmount = connectorAmount;
+        this.connectorType = connectorType;
+        this.pricePerKwh = pricePerKwh;
     }
 }

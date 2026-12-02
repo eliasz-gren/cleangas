@@ -2,6 +2,8 @@ package net.cleangas.app.data;
 
 import jakarta.persistence.*;
 import lombok.Builder;
+import lombok.Getter;
+import lombok.Setter;
 
 import java.time.Instant;
 
@@ -16,24 +18,32 @@ public class Reservation {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Getter
     private Long id;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "user_id", nullable = false)
+    @Getter
     private User user;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "station_id", nullable = false)
+    @Getter
+    @Setter
     private ChargingStation station;
 
     @Column(nullable = false)
+    @Getter
     private Instant startTime;
 
     @Column(nullable = false)
+    @Getter
     private Instant endTime;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
+    @Getter
+    @Setter
     private ReservationStatus status;
 
     protected Reservation(){
