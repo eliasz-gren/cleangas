@@ -1,13 +1,14 @@
 package net.cleangas.app.controller;
 
-import net.cleangas.app.data.Reservation;
 import net.cleangas.app.dto.ReservationRequest;
 import net.cleangas.app.dto.ReservationResponse;
 import net.cleangas.app.services.ReservationService;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 @RestController
 @RequestMapping("/api/reservations")
@@ -21,8 +22,10 @@ public class ReservationController {
 
     // GET /api/reservations
     @GetMapping
-    public List<ReservationResponse> getAll() {
-        return service.getAll();
+    public Page<ReservationResponse> getAll(
+            @PageableDefault(size = 10, sort = "id", direction = Sort.Direction.ASC)
+            Pageable pageable) {
+        return service.getAll(pageable);
     }
 
     // GET /api/reservations/{id}
@@ -46,13 +49,19 @@ public class ReservationController {
 
     // GET /api/reservations/user/{userId}
     @GetMapping("/user/{userId}")
-    public List<ReservationResponse> getByUser(@PathVariable Long userId) {
-        return service.getByUser(userId);
+    public Page<ReservationResponse> getByUser(
+            @PathVariable Long userId,
+            @PageableDefault(size = 10, sort = "id", direction = Sort.Direction.ASC)
+            Pageable pageable) {
+        return service.getByUser(userId, pageable);
     }
 
     // GET /api/reservations/station/{stationId}
     @GetMapping("/station/{stationId}")
-    public List<ReservationResponse> getByStation(@PathVariable Long stationId) {
-        return service.getByStation(stationId);
+    public Page<ReservationResponse> getByStation(
+            @PathVariable Long stationId,
+            @PageableDefault(size = 10, sort = "id", direction = Sort.Direction.ASC)
+            Pageable pageable) {
+        return service.getByStation(stationId, pageable);
     }
 }

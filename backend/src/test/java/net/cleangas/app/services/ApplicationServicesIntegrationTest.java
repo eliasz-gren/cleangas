@@ -261,7 +261,9 @@ class ApplicationServicesIntegrationTest {
         createStation(2);
         createStation(2);
         createStation(2);
-        Pageable pageable = PageRequest.of(0, 2);
+        Pageable pageable = PageRequest.of(
+                0, 2, Sort.by("id").ascending()
+        );
 
         // When
         Page<ChargingStationResponse> result =
@@ -491,6 +493,54 @@ class ApplicationServicesIntegrationTest {
     }
 
     @Test
+    void reservationServiceReturnsAllReservationsPaginated() {
+        User user = createUser();
+        ChargingStation station = createStation(3);
+
+        reservationService.create(request(user, station, start, end));
+        reservationService.create(request(user, station, start.plusSeconds(7200), end.plusSeconds(7200)));
+        reservationService.create(request(user, station, start.plusSeconds(14400), end.plusSeconds(14400)));
+
+        Pageable pageable = PageRequest.of(
+                0, 2, Sort.by("id").ascending()
+        );
+
+        Page<ReservationResponse> result = reservationService.getAll(pageable);
+
+        assertEquals(2, result.getContent().size());
+        assertEquals(2, result.getSize());
+        assertEquals(0, result.getNumber());
+        assertTrue(result.getTotalElements() >= 3);
+        assertTrue(result.getTotalPages() >= 2);
+    }
+
+    @Test
+    void reservationServiceReturnsSecondPage() {
+        User user = createUser();
+        ChargingStation station = createStation(3);
+
+        reservationService.create(request(user, station, start, end));
+        reservationService.create(request(user, station, start.plusSeconds(7200), end.plusSeconds(7200)));
+        reservationService.create(request(user, station, start.plusSeconds(14400), end.plusSeconds(14400)));
+
+        Pageable firstPage = PageRequest.of(
+                0, 2, Sort.by("id").ascending()
+        );
+        Pageable secondPage = PageRequest.of(
+                1, 2, Sort.by("id").ascending()
+        );
+
+        Page<ReservationResponse> firstResult =
+                reservationService.getByUser(user.getId(), firstPage);
+        Page<ReservationResponse> secondResult =
+                reservationService.getByUser(user.getId(), secondPage);
+
+        assertEquals(2, firstResult.getContent().size());
+        assertEquals(1, secondResult.getContent().size());
+        assertEquals(1, secondResult.getNumber());
+    }
+
+    @Test
     void reservationServiceReturnsReservationsByUser() {
         // Given
         User user = createUser();
@@ -499,12 +549,17 @@ class ApplicationServicesIntegrationTest {
         reservationService.create(request(user, station, start, end));
 
         // When
-        List<ReservationResponse> results =
-                reservationService.getByUser(user.getId());
+        Pageable pageable = PageRequest.of(
+                0, 10, Sort.by("id").ascending()
+        );
+        Page<ReservationResponse> results =
+                reservationService.getByUser(user.getId(), pageable);
 
         // Then
-        assertEquals(1, results.size());
-        assertEquals(user.getId(), results.get(0).userId());
+        assertEquals(1, results.getContent().size());
+        assertEquals(user.getId(), results.getContent().get(0).userId());
+        assertEquals(1, results.getTotalElements());
+        assertEquals(1, results.getTotalPages());
     }
 
     @Test
@@ -516,11 +571,16 @@ class ApplicationServicesIntegrationTest {
         reservationService.create(request(user, station, start, end));
 
         // When
-        List<ReservationResponse> results =
-                reservationService.getByStation(station.getId());
+        Pageable pageable = PageRequest.of(
+                0, 10, Sort.by("id").ascending()
+        );
+        Page<ReservationResponse> results =
+                reservationService.getByStation(station.getId(), pageable);
 
         // Then
-        assertEquals(1, results.size());
-        assertEquals(station.getId(), results.get(0).stationId());
+        assertEquals(1, results.getContent().size());
+        assertEquals(station.getId(), results.getContent().get(0).stationId());
+        assertEquals(1, results.getTotalElements());
+        assertEquals(1, results.getTotalPages());
     }
 }

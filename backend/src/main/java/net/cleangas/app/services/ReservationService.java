@@ -9,13 +9,12 @@ import net.cleangas.app.data.repository.UserRepository;
 import net.cleangas.app.dto.ReservationRequest;
 import net.cleangas.app.dto.ReservationResponse;
 import net.cleangas.app.exceptions.NotFoundException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.stream.Collectors;
 
 @Service
 public class ReservationService {
@@ -33,14 +32,14 @@ public class ReservationService {
     }
 
     @Transactional(readOnly = true)
-    public List<ReservationResponse> getAll() {
-        return repository.findAll().stream().map(this::toResponse).toList();
+    public Page<ReservationResponse> getAll(Pageable pageable) {
+        return repository.findAll(pageable).map(this::toResponse);
     }
 
     @Transactional(readOnly = true)
     public ReservationResponse getById(Long id) {
         return toResponse(repository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Reservation not found")));
+                .orElseThrow(() -> new NotFoundException("Reservation not found")));
     }
 
     @Transactional
@@ -85,7 +84,7 @@ public class ReservationService {
 
         stationRepository.findByIdForUpdate(
                 reservation.getStation().getId()
-        ).orElseThrow(() -> new NotFoundException("Station not found")); // lock the station
+        ).orElseThrow(() -> new NotFoundException("Station not found"));
 
         if (reservation.getStatus() == Reservation.ReservationStatus.CANCELLED) {
             throw new IllegalStateException("Reservation is already cancelled");
@@ -97,15 +96,18 @@ public class ReservationService {
     }
 
     @Transactional(readOnly = true)
-    public List<ReservationResponse> getByUser(Long userId) {
-        return repository.findByUserId(userId).stream().map(this::toResponse).toList();
+    public Page<ReservationResponse> getByUser(Long userId, Pageable pageable) {
+        return repository.findByUserId(userId, pageable)
+                .map(this::toResponse);
     }
 
     @Transactional(readOnly = true)
-    public List<ReservationResponse> getByStation(Long stationId) {
-        return repository.findByStationId(stationId).stream().map(this::toResponse).toList();
+    public Page<ReservationResponse> getByStation(Long stationId, Pageable pageable) {
+        return repository.findByStationId(stationId, pageable)
+                .map(this::toResponse);
     }
 
+    @Transactional(readOnly = true)
     public boolean checkAvailability(ChargingStation station, Instant start, Instant end) {
         long booked = repository.countOverlapping(
                 station.getId(), start, end
