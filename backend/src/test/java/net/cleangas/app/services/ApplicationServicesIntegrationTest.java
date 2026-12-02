@@ -4,7 +4,9 @@ package net.cleangas.app.services;
 import net.cleangas.app.data.ChargingStation;
 import net.cleangas.app.data.Reservation;
 import net.cleangas.app.data.User;
+import net.cleangas.app.data.repository.ChargingStationRepository;
 import net.cleangas.app.data.repository.ReservationRepository;
+import net.cleangas.app.dto.ChargingStationResponse;
 import net.cleangas.app.dto.ReservationRequest;
 import net.cleangas.app.dto.ReservationResponse;
 import net.cleangas.app.exceptions.NotFoundException;
@@ -51,13 +53,18 @@ class ApplicationServicesIntegrationTest {
     private ReservationService reservationService;
 
     @Autowired
+    private ChargingStationRepository stationRepository;
+
+    @Autowired
     private ReservationRepository reservationRepository;
+
+    private final Instant start = Instant.parse("2027-06-01T10:00:00Z");
+    private final Instant end = Instant.parse("2027-06-01T12:00:00Z");
 
     // Helpers
 
     private User createUser() {
         String unique = UUID.randomUUID().toString();
-
         return userService.create(
                 new User(unique + "@test.com", "user-" + unique)
         );
@@ -76,7 +83,7 @@ class ApplicationServicesIntegrationTest {
                 .pricePerKwh(new BigDecimal("3.7000"))
                 .build();
 
-        return stationService.save(station);
+        return stationRepository.save(station);
     }
 
     private ReservationRequest request(
@@ -93,14 +100,8 @@ class ApplicationServicesIntegrationTest {
         );
     }
 
-    private final Instant start =
-            Instant.parse("2027-06-01T10:00:00Z");
 
-    private final Instant end =
-            Instant.parse("2027-06-01T12:00:00Z");
-
-
-    // UserService
+    // UserService tests
 
     @Test
     void userServiceCreatesAndRetrievesUser() {
@@ -163,17 +164,7 @@ class ApplicationServicesIntegrationTest {
     }
 
 
-    // ChargingStationService
-
-    @Test
-    void stationServiceSavesStation() {
-        // Given
-        ChargingStation station = createStation(2);
-
-        // When & Then
-        assertNotNull(station.getId());
-        assertEquals(2, station.getConnectorAmount());
-    }
+    // ChargingStationService tests
 
     @Test
     void stationServiceReturnsAllStations() {
@@ -182,7 +173,7 @@ class ApplicationServicesIntegrationTest {
         createStation(4);
 
         // When
-        List<ChargingStation> stations =
+        List<ChargingStationResponse> stations =
                 stationService.getAllStations();
 
         // Then
@@ -195,31 +186,30 @@ class ApplicationServicesIntegrationTest {
         createStation(2);
 
         // When
-        List<ChargingStation> stations =
+        List<ChargingStationResponse> stations =
                 stationService.getStationsByCity("Wroclaw");
 
         // Then
         assertFalse(stations.isEmpty());
         assertTrue(
                 stations.stream().allMatch(
-                        station -> station.getCity().equals("Wroclaw")
+                        station -> station.city().equals("Wroclaw")
                 )
         );
     }
 
 
-    // ReservationService
+    // ReservationService tests
 
     @Test
     void reservationServiceCreatesReservation() {
         // Given
         User user = createUser();
         ChargingStation station = createStation(2);
+        ReservationRequest request = request(user, station, start, end);
 
         // When
-        ReservationResponse result = reservationService.create(
-                request(user, station, start, end)
-        );
+        ReservationResponse result = reservationService.create(request);
 
         // Then
         assertNotNull(result.id());
@@ -229,7 +219,6 @@ class ApplicationServicesIntegrationTest {
                 Reservation.ReservationStatus.CONFIRMED,
                 result.status()
         );
-
         assertTrue(reservationRepository.existsById(result.id()));
     }
 
@@ -238,13 +227,12 @@ class ApplicationServicesIntegrationTest {
         // Given
         User user = createUser();
         ChargingStation station = createStation(2);
+        ReservationRequest request = request(user, station, end, start);
 
         // When & Then
         assertThrows(
                 IllegalArgumentException.class,
-                () -> reservationService.create(
-                        request(user, station, end, start)
-                )
+                () -> reservationService.create(request)
         );
     }
 
@@ -284,16 +272,18 @@ class ApplicationServicesIntegrationTest {
         User user3 = createUser();
         ChargingStation station = createStation(2);
 
+        ReservationRequest request1 = request(user1, station, start, end);
+        ReservationRequest request2 = request(user2, station, start, end);
+        ReservationRequest request3 = request(user3, station, start, end);
+
         // When
-        reservationService.create(request(user1, station, start, end));
-        reservationService.create(request(user2, station, start, end));
+        reservationService.create(request1);
+        reservationService.create(request2);
 
         // Then
         assertThrows(
                 IllegalStateException.class,
-                () -> reservationService.create(
-                        request(user3, station, start, end)
-                )
+                () -> reservationService.create(request3)
         );
     }
 
@@ -304,12 +294,16 @@ class ApplicationServicesIntegrationTest {
         User user2 = createUser();
         ChargingStation station = createStation(1);
 
-        // When
-        reservationService.create(request(user1, station, start, end));
+        ReservationRequest firstRequest =
+                request(user1, station, start, end);
 
-        ReservationResponse result = reservationService.create(
-                request(user2, station, end, end.plusSeconds(3600))
-        );
+        ReservationRequest secondRequest =
+                request(user2, station, end, end.plusSeconds(3600));
+
+        // When
+        reservationService.create(firstRequest);
+        ReservationResponse result =
+                reservationService.create(secondRequest);
 
         // Then
         assertNotNull(result.id());
@@ -387,16 +381,18 @@ class ApplicationServicesIntegrationTest {
         User user = createUser();
         ChargingStation station = createStation(2);
 
-        // When & Then
-        assertTrue(
-                reservationService.checkAvailability(station, start, end)
-        );
+        // When
+        boolean availableBeforeBooking =
+                reservationService.checkAvailability(station, start, end);
 
         reservationService.create(request(user, station, start, end));
 
-        assertTrue(
-                reservationService.checkAvailability(station, start, end)
-        );
+        boolean availableAfterBooking =
+                reservationService.checkAvailability(station, start, end);
+
+        // Then
+        assertTrue(availableBeforeBooking);
+        assertTrue(availableAfterBooking);
     }
 
     @Test
@@ -410,10 +406,11 @@ class ApplicationServicesIntegrationTest {
         reservationService.create(request(user1, station, start, end));
         reservationService.create(request(user2, station, start, end));
 
+        boolean available =
+                reservationService.checkAvailability(station, start, end);
+
         // Then
-        assertFalse(
-                reservationService.checkAvailability(station, start, end)
-        );
+        assertFalse(available);
     }
 
     @Test
@@ -421,6 +418,7 @@ class ApplicationServicesIntegrationTest {
         // Given
         User user = createUser();
         ChargingStation station = createStation(2);
+
         reservationService.create(request(user, station, start, end));
 
         // When
@@ -429,7 +427,7 @@ class ApplicationServicesIntegrationTest {
 
         // Then
         assertEquals(1, results.size());
-        assertEquals(user.getId(), results.getFirst().userId());
+        assertEquals(user.getId(), results.get(0).userId());
     }
 
     @Test
@@ -437,6 +435,7 @@ class ApplicationServicesIntegrationTest {
         // Given
         User user = createUser();
         ChargingStation station = createStation(2);
+
         reservationService.create(request(user, station, start, end));
 
         // When
@@ -445,6 +444,6 @@ class ApplicationServicesIntegrationTest {
 
         // Then
         assertEquals(1, results.size());
-        assertEquals(station.getId(), results.getFirst().stationId());
+        assertEquals(station.getId(), results.get(0).stationId());
     }
 }

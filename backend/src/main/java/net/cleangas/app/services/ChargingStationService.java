@@ -1,7 +1,10 @@
+
 package net.cleangas.app.services;
 
 import net.cleangas.app.data.ChargingStation;
 import net.cleangas.app.data.repository.ChargingStationRepository;
+import net.cleangas.app.dto.ChargingStationResponse;
+
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -15,15 +18,15 @@ public class ChargingStationService {
         this.repository = repository;
     }
 
-    public List<ChargingStation> getAllStations() {
-        return repository.findAll();
+    public List<ChargingStationResponse> getAllStations() {
+        return repository.findAll().stream()
+                .map(ChargingStationResponse::from)
+                .toList();
     }
 
-    public List<ChargingStation> getStationsByCity(String city) {
-        return repository.findByCity(city);
-    }
-
-    public ChargingStation save(ChargingStation station) {
-        return repository.save(station);
+    public List<ChargingStationResponse> getStationsByCity(String city) {
+        return repository.findByCity(city).stream()
+                .map(ChargingStationResponse::from)
+                .toList();
     }
 }
