@@ -455,19 +455,23 @@ class ApplicationServicesIntegrationTest {
     }
 
     @Test
-    void reservationServiceChecksAvailability() {
+    void reservationServiceChecksAvailabilityUsingStationId() {
         // Given
         User user = createUser();
         ChargingStation station = createStation(2);
 
         // When
         boolean availableBeforeBooking =
-                reservationService.checkAvailability(station, start, end);
+                reservationService.checkAvailability(
+                        station.getId(), start, end
+                );
 
         reservationService.create(request(user, station, start, end));
 
         boolean availableAfterBooking =
-                reservationService.checkAvailability(station, start, end);
+                reservationService.checkAvailability(
+                        station.getId(), start, end
+                );
 
         // Then
         assertTrue(availableBeforeBooking);
@@ -475,7 +479,7 @@ class ApplicationServicesIntegrationTest {
     }
 
     @Test
-    void reservationServiceReportsUnavailableWhenAllConnectorsBooked() {
+    void reservationServiceReportsUnavailableWhenAllConnectorsBookedUsingStationId() {
         // Given
         User user1 = createUser();
         User user2 = createUser();
@@ -485,11 +489,40 @@ class ApplicationServicesIntegrationTest {
         reservationService.create(request(user1, station, start, end));
         reservationService.create(request(user2, station, start, end));
 
-        boolean available =
-                reservationService.checkAvailability(station, start, end);
+        boolean available = reservationService.checkAvailability(
+                station.getId(), start, end
+        );
 
         // Then
         assertFalse(available);
+    }
+
+    @Test
+    void reservationServiceRejectsAvailabilityCheckForNonexistentStation() {
+        // Given
+        Long nonexistentStationId = -999L;
+
+        // When & Then
+        assertThrows(
+                NotFoundException.class,
+                () -> reservationService.checkAvailability(
+                        nonexistentStationId, start, end
+                )
+        );
+    }
+
+    @Test
+    void reservationServiceRejectsInvalidAvailabilityTimeRange() {
+        // Given
+        ChargingStation station = createStation(2);
+
+        // When & Then
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> reservationService.checkAvailability(
+                        station.getId(), end, start
+                )
+        );
     }
 
     @Test
@@ -557,7 +590,7 @@ class ApplicationServicesIntegrationTest {
 
         // Then
         assertEquals(1, results.getContent().size());
-        assertEquals(user.getId(), results.getContent().get(0).userId());
+        assertEquals(user.getId(), results.getContent().getFirst().userId());
         assertEquals(1, results.getTotalElements());
         assertEquals(1, results.getTotalPages());
     }
@@ -579,7 +612,7 @@ class ApplicationServicesIntegrationTest {
 
         // Then
         assertEquals(1, results.getContent().size());
-        assertEquals(station.getId(), results.getContent().get(0).stationId());
+        assertEquals(station.getId(), results.getContent().getFirst().stationId());
         assertEquals(1, results.getTotalElements());
         assertEquals(1, results.getTotalPages());
     }

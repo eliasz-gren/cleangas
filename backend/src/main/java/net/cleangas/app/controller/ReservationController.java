@@ -1,5 +1,6 @@
 package net.cleangas.app.controller;
 
+import net.cleangas.app.data.ChargingStation;
 import net.cleangas.app.dto.ReservationRequest;
 import net.cleangas.app.dto.ReservationResponse;
 import net.cleangas.app.services.ReservationService;
@@ -9,6 +10,8 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
+
+import java.time.Instant;
 
 @RestController
 @RequestMapping("/api/reservations")
@@ -63,5 +66,15 @@ public class ReservationController {
             @PageableDefault(size = 10, sort = "id", direction = Sort.Direction.ASC)
             Pageable pageable) {
         return service.getByStation(stationId, pageable);
+    }
+
+    // GET /api/reservations/availability
+    @GetMapping("/availability")
+    public boolean checkAvailability(
+            @RequestParam Long stationId,
+            @RequestParam Instant startTime,
+            @RequestParam Instant endTime
+    ) {
+        return service.checkAvailability(stationId, startTime, endTime);
     }
 }

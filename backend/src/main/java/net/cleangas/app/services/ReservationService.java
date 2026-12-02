@@ -1,3 +1,4 @@
+
 package net.cleangas.app.services;
 
 import net.cleangas.app.data.ChargingStation;
@@ -58,11 +59,7 @@ public class ReservationService {
         User user = userRepository.findById(request.userId())
                 .orElseThrow(() -> new NotFoundException("User not found"));
 
-        long booked = repository.countOverlapping(
-                station.getId(), start, end
-        );
-
-        if (booked >= station.getConnectorAmount()) {
+        if (!hasAvailableConnectors(station, start, end)) {
             throw new IllegalStateException("Station is fully booked");
         }
 
@@ -108,7 +105,22 @@ public class ReservationService {
     }
 
     @Transactional(readOnly = true)
-    public boolean checkAvailability(ChargingStation station, Instant start, Instant end) {
+    public boolean checkAvailability(Long stationId, Instant start, Instant end) {
+        if (!end.isAfter(start)) {
+            throw new IllegalArgumentException("End time must be after start time");
+        }
+
+        ChargingStation station = stationRepository.findById(stationId)
+                .orElseThrow(() -> new NotFoundException("Station not found"));
+
+        return hasAvailableConnectors(station, start, end);
+    }
+
+    private boolean hasAvailableConnectors(
+            ChargingStation station,
+            Instant start,
+            Instant end
+    ) {
         long booked = repository.countOverlapping(
                 station.getId(), start, end
         );
