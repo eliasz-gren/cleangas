@@ -1,0 +1,450 @@
+
+package net.cleangas.app.services;
+
+import net.cleangas.app.data.ChargingStation;
+import net.cleangas.app.data.Reservation;
+import net.cleangas.app.data.User;
+import net.cleangas.app.data.repository.ReservationRepository;
+import net.cleangas.app.dto.ReservationRequest;
+import net.cleangas.app.dto.ReservationResponse;
+import net.cleangas.app.exceptions.NotFoundException;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+
+import org.testcontainers.containers.PostgreSQLContainer;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+@SpringBootTest
+@Testcontainers
+class ApplicationServicesIntegrationTest {
+
+    @Container
+    static final PostgreSQLContainer<?> postgres =
+            new PostgreSQLContainer<>("postgres:16-alpine");
+
+    @DynamicPropertySource
+    static void configureProperties(DynamicPropertyRegistry registry) {
+        registry.add("spring.datasource.url", postgres::getJdbcUrl);
+        registry.add("spring.datasource.username", postgres::getUsername);
+        registry.add("spring.datasource.password", postgres::getPassword);
+    }
+
+    @Autowired
+    private UserService userService;
+
+    @Autowired
+    private ChargingStationService stationService;
+
+    @Autowired
+    private ReservationService reservationService;
+
+    @Autowired
+    private ReservationRepository reservationRepository;
+
+    // Helpers
+
+    private User createUser() {
+        String unique = UUID.randomUUID().toString();
+
+        return userService.create(
+                new User(unique + "@test.com", "user-" + unique)
+        );
+    }
+
+    private ChargingStation createStation(int connectors) {
+        ChargingStation station = ChargingStation.builder()
+                .longitude(new BigDecimal("17.06100000"))
+                .latitude(new BigDecimal("51.11000000"))
+                .address("Test Street " + UUID.randomUUID())
+                .city("Wroclaw")
+                .vendor("CleanGas")
+                .power(150)
+                .connectorAmount(connectors)
+                .connectorType("CCS")
+                .pricePerKwh(new BigDecimal("3.7000"))
+                .build();
+
+        return stationService.save(station);
+    }
+
+    private ReservationRequest request(
+            User user,
+            ChargingStation station,
+            Instant start,
+            Instant end
+    ) {
+        return new ReservationRequest(
+                user.getId(),
+                station.getId(),
+                start,
+                end
+        );
+    }
+
+    private final Instant start =
+            Instant.parse("2027-06-01T10:00:00Z");
+
+    private final Instant end =
+            Instant.parse("2027-06-01T12:00:00Z");
+
+
+    // UserService
+
+    @Test
+    void userServiceCreatesAndRetrievesUser() {
+        // Given
+        User user = createUser();
+
+        // When
+        User result = userService.getById(user.getId());
+
+        // Then
+        assertEquals(user.getId(), result.getId());
+        assertEquals(user.getEmail(), result.getEmail());
+        assertEquals(user.getAlias(), result.getAlias());
+    }
+
+    @Test
+    void userServiceReturnsAllUsers() {
+        // Given
+        createUser();
+        createUser();
+
+        // When
+        List<User> users = userService.getAll();
+
+        // Then
+        assertTrue(users.size() >= 2);
+    }
+
+    @Test
+    void userServiceThrowsWhenUserDoesNotExist() {
+        // Given
+        Long nonexistentUserId = -999L;
+
+        // When & Then
+        assertThrows(
+                NotFoundException.class,
+                () -> userService.getById(nonexistentUserId)
+        );
+    }
+
+    @Test
+    void userServiceDeletesUser() {
+        // Given
+        User user = createUser();
+
+        // When
+        userService.delete(user.getId());
+
+        // Then
+        assertFalse(userServiceExists(user.getId()));
+    }
+
+    private boolean userServiceExists(Long userId) {
+        try {
+            userService.getById(userId);
+            return true;
+        } catch (NotFoundException exception) {
+            return false;
+        }
+    }
+
+
+    // ChargingStationService
+
+    @Test
+    void stationServiceSavesStation() {
+        // Given
+        ChargingStation station = createStation(2);
+
+        // When & Then
+        assertNotNull(station.getId());
+        assertEquals(2, station.getConnectorAmount());
+    }
+
+    @Test
+    void stationServiceReturnsAllStations() {
+        // Given
+        createStation(2);
+        createStation(4);
+
+        // When
+        List<ChargingStation> stations =
+                stationService.getAllStations();
+
+        // Then
+        assertTrue(stations.size() >= 2);
+    }
+
+    @Test
+    void stationServiceFiltersStationsByCity() {
+        // Given
+        createStation(2);
+
+        // When
+        List<ChargingStation> stations =
+                stationService.getStationsByCity("Wroclaw");
+
+        // Then
+        assertFalse(stations.isEmpty());
+        assertTrue(
+                stations.stream().allMatch(
+                        station -> station.getCity().equals("Wroclaw")
+                )
+        );
+    }
+
+
+    // ReservationService
+
+    @Test
+    void reservationServiceCreatesReservation() {
+        // Given
+        User user = createUser();
+        ChargingStation station = createStation(2);
+
+        // When
+        ReservationResponse result = reservationService.create(
+                request(user, station, start, end)
+        );
+
+        // Then
+        assertNotNull(result.id());
+        assertEquals(user.getId(), result.userId());
+        assertEquals(station.getId(), result.stationId());
+        assertEquals(
+                Reservation.ReservationStatus.CONFIRMED,
+                result.status()
+        );
+
+        assertTrue(reservationRepository.existsById(result.id()));
+    }
+
+    @Test
+    void reservationServiceRejectsInvalidTimeRange() {
+        // Given
+        User user = createUser();
+        ChargingStation station = createStation(2);
+
+        // When & Then
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> reservationService.create(
+                        request(user, station, end, start)
+                )
+        );
+    }
+
+    @Test
+    void reservationServiceRejectsNonexistentStation() {
+        // Given
+        User user = createUser();
+        ReservationRequest request =
+                new ReservationRequest(user.getId(), -999L, start, end);
+
+        // When & Then
+        assertThrows(
+                NotFoundException.class,
+                () -> reservationService.create(request)
+        );
+    }
+
+    @Test
+    void reservationServiceRejectsNonexistentUser() {
+        // Given
+        ChargingStation station = createStation(2);
+        ReservationRequest request =
+                new ReservationRequest(-999L, station.getId(), start, end);
+
+        // When & Then
+        assertThrows(
+                NotFoundException.class,
+                () -> reservationService.create(request)
+        );
+    }
+
+    @Test
+    void reservationServiceRejectsOverbooking() {
+        // Given
+        User user1 = createUser();
+        User user2 = createUser();
+        User user3 = createUser();
+        ChargingStation station = createStation(2);
+
+        // When
+        reservationService.create(request(user1, station, start, end));
+        reservationService.create(request(user2, station, start, end));
+
+        // Then
+        assertThrows(
+                IllegalStateException.class,
+                () -> reservationService.create(
+                        request(user3, station, start, end)
+                )
+        );
+    }
+
+    @Test
+    void reservationServiceAllowsAdjacentReservations() {
+        // Given
+        User user1 = createUser();
+        User user2 = createUser();
+        ChargingStation station = createStation(1);
+
+        // When
+        reservationService.create(request(user1, station, start, end));
+
+        ReservationResponse result = reservationService.create(
+                request(user2, station, end, end.plusSeconds(3600))
+        );
+
+        // Then
+        assertNotNull(result.id());
+    }
+
+    @Test
+    void reservationServiceCancelsReservation() {
+        // Given
+        User user = createUser();
+        ChargingStation station = createStation(1);
+
+        ReservationResponse created = reservationService.create(
+                request(user, station, start, end)
+        );
+
+        // When
+        ReservationResponse cancelled =
+                reservationService.cancel(created.id());
+
+        // Then
+        assertEquals(
+                Reservation.ReservationStatus.CANCELLED,
+                cancelled.status()
+        );
+    }
+
+    @Test
+    void reservationServiceRejectsDoubleCancellation() {
+        // Given
+        User user = createUser();
+        ChargingStation station = createStation(1);
+
+        ReservationResponse created = reservationService.create(
+                request(user, station, start, end)
+        );
+
+        reservationService.cancel(created.id());
+
+        // When & Then
+        assertThrows(
+                IllegalStateException.class,
+                () -> reservationService.cancel(created.id())
+        );
+    }
+
+    @Test
+    void reservationServiceAllowsBookingAfterCancellation() {
+        // Given
+        User user1 = createUser();
+        User user2 = createUser();
+        ChargingStation station = createStation(1);
+
+        ReservationResponse first = reservationService.create(
+                request(user1, station, start, end)
+        );
+
+        reservationService.cancel(first.id());
+
+        // When
+        ReservationResponse second = reservationService.create(
+                request(user2, station, start, end)
+        );
+
+        // Then
+        assertNotNull(second.id());
+        assertEquals(
+                Reservation.ReservationStatus.CONFIRMED,
+                second.status()
+        );
+    }
+
+    @Test
+    void reservationServiceChecksAvailability() {
+        // Given
+        User user = createUser();
+        ChargingStation station = createStation(2);
+
+        // When & Then
+        assertTrue(
+                reservationService.checkAvailability(station, start, end)
+        );
+
+        reservationService.create(request(user, station, start, end));
+
+        assertTrue(
+                reservationService.checkAvailability(station, start, end)
+        );
+    }
+
+    @Test
+    void reservationServiceReportsUnavailableWhenAllConnectorsBooked() {
+        // Given
+        User user1 = createUser();
+        User user2 = createUser();
+        ChargingStation station = createStation(2);
+
+        // When
+        reservationService.create(request(user1, station, start, end));
+        reservationService.create(request(user2, station, start, end));
+
+        // Then
+        assertFalse(
+                reservationService.checkAvailability(station, start, end)
+        );
+    }
+
+    @Test
+    void reservationServiceReturnsReservationsByUser() {
+        // Given
+        User user = createUser();
+        ChargingStation station = createStation(2);
+        reservationService.create(request(user, station, start, end));
+
+        // When
+        List<ReservationResponse> results =
+                reservationService.getByUser(user.getId());
+
+        // Then
+        assertEquals(1, results.size());
+        assertEquals(user.getId(), results.getFirst().userId());
+    }
+
+    @Test
+    void reservationServiceReturnsReservationsByStation() {
+        // Given
+        User user = createUser();
+        ChargingStation station = createStation(2);
+        reservationService.create(request(user, station, start, end));
+
+        // When
+        List<ReservationResponse> results =
+                reservationService.getByStation(station.getId());
+
+        // Then
+        assertEquals(1, results.size());
+        assertEquals(station.getId(), results.getFirst().stationId());
+    }
+}

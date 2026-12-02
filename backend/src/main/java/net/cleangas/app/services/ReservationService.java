@@ -32,10 +32,12 @@ public class ReservationService {
         this.userRepository = userRepository;
     }
 
+    @Transactional(readOnly = true)
     public List<ReservationResponse> getAll() {
         return repository.findAll().stream().map(this::toResponse).toList();
     }
 
+    @Transactional(readOnly = true)
     public ReservationResponse getById(Long id) {
         return toResponse(repository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Reservation not found")));
@@ -94,10 +96,12 @@ public class ReservationService {
         return toResponse(reservation);
     }
 
+    @Transactional(readOnly = true)
     public List<ReservationResponse> getByUser(Long userId) {
         return repository.findByUserId(userId).stream().map(this::toResponse).toList();
     }
 
+    @Transactional(readOnly = true)
     public List<ReservationResponse> getByStation(Long stationId) {
         return repository.findByStationId(stationId).stream().map(this::toResponse).toList();
     }
