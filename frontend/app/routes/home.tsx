@@ -17,6 +17,7 @@ import {
 	Table,
 } from "react-bootstrap";
 import type { Route } from "./+types/home";
+import { ThemeToggle } from "../components/ThemeToggle";
 import { API, readJson, type Page, type Station } from "../lib";
 
 export function meta({}: Route.MetaArgs) {
@@ -72,17 +73,18 @@ export default function Home() {
 
 	return (
 		<>
-			<Navbar bg="light" expand="lg">
+			<Navbar bg="body" expand="lg">
 				<Container>
 					<Navbar.Brand href="/">
 						CleanGas
 					</Navbar.Brand>
 					<Navbar.Toggle aria-controls="main-nav" />
 					<Navbar.Collapse id="main-nav">
-						<Nav className="ms-auto">
-							<Navbar.Text>
-								Signed in as <strong>carman</strong>
-							</Navbar.Text>
+						<Nav className="ms-auto" as="div">
+							<Stack direction="horizontal" gap={3}>
+								<ThemeToggle />
+								<Navbar.Text>Signed in as <strong>carman</strong></Navbar.Text>
+							</Stack>
 						</Nav>
 					</Navbar.Collapse>
 				</Container>

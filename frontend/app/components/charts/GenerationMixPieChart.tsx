@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { Alert, Badge, Card, Spinner } from "react-bootstrap";
 import type { PlotParams } from "react-plotly.js";
 import type { AverageMix } from "../../carbon";
+import { useTheme } from "../../root";
 import { usePlotComponent } from "./usePlotComponent";
 
 type PieTrace = {
@@ -13,7 +14,7 @@ type PieTrace = {
 	textinfo: "label+percent";
 	textposition: "inside";
 	insidetextorientation: "horizontal";
-	textfont: { size: number };
+	textfont: { size: number; color: string };
 	marker: { colors: string[] };
 };
 
@@ -41,6 +42,8 @@ export function GenerationMixPieChart({
 	dateLabel?: string;
 }) {
 	const Plot = usePlotComponent();
+	const { theme } = useTheme();
+	const textColor = theme === "dark" ? "#f8f9fa" : "#212529";
 	const entries = useMemo(
 		() => Object.entries(mix?.values ?? {}).sort((a, b) => b[1] - a[1]),
 		[mix],
@@ -54,7 +57,7 @@ export function GenerationMixPieChart({
 		textinfo: "label+percent",
 		textposition: "inside",
 		insidetextorientation: "horizontal",
-		textfont: { size: 13 },
+		textfont: { size: 13, color: textColor },
 		marker: {
 			colors: entries.map(([fuel]) => FUEL_COLORS[fuel.toLowerCase()] ?? "#adb5bd"),
 		},
@@ -65,7 +68,7 @@ export function GenerationMixPieChart({
 		margin: { top: 8, right: 8, bottom: 8, left: 8 },
 		showlegend: false,
 		paper_bgcolor: "rgba(0,0,0,0)",
-		font: { family: "Inter, sans-serif", color: "#212529" },
+		font: { family: "Inter, sans-serif", color: textColor },
 	};
 
 	return (

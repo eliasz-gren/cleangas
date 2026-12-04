@@ -1,6 +1,7 @@
 import { Alert, Card, Spinner } from "react-bootstrap";
 import type { PlotParams } from "react-plotly.js";
 import type { HourlyCleanPoint } from "../../carbon";
+import { useTheme } from "../../root";
 import { usePlotComponent } from "./usePlotComponent";
 
 type CleanEnergyTrace = {
@@ -23,6 +24,9 @@ export function CleanEnergyTimeline({
 	loading: boolean;
 }) {
 	const Plot = usePlotComponent();
+	const { theme } = useTheme();
+	const textColor = theme === "dark" ? "#f8f9fa" : "#212529";
+	const gridColor = theme === "dark" ? "rgba(255,255,255,0.15)" : "rgba(0,0,0,0.1)";
 	const hasData = points.some((point) => point.percentage !== null);
 	const trace: CleanEnergyTrace = {
 		type: "scatter",
@@ -42,14 +46,22 @@ export function CleanEnergyTimeline({
 		showlegend: false,
 		hovermode: "x",
 		paper_bgcolor: "rgba(0,0,0,0)",
-		font: { family: "Inter, sans-serif", color: "#212529" },
+		font: { family: "Inter, sans-serif", color: textColor },
 		xaxis: {
 			type: "date",
 			title: "Local time",
 			tickformat: "%a %H:%M",
 			dtick: 6 * 60 * 60 * 1000,
+			color: textColor,
+			gridcolor: gridColor,
 		},
-		yaxis: { title: "Clean energy", range: [0, 100], ticksuffix: "%" },
+		yaxis: {
+			title: "Clean energy",
+			range: [0, 100],
+			ticksuffix: "%",
+			color: textColor,
+			gridcolor: gridColor,
+		},
 	};
 
 	return (

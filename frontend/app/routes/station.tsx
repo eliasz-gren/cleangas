@@ -12,6 +12,7 @@ import {
 import { ReservationModal } from "../components/station/ReservationModal";
 import { StationDetails } from "../components/station/StationDetails";
 import { StationReservations } from "../components/station/StationReservations";
+import { ThemeToggle } from "../components/ThemeToggle";
 import { API, readJson, type Page, type Reservation, type Station } from "../lib";
 
 export function meta() {
@@ -91,13 +92,16 @@ export default function StationPage() {
 
 	return (
 		<>
-			<Navbar bg="light" expand="lg">
+			<Navbar bg="body" expand="lg">
 				<Container>
 					<Navbar.Brand href="/">CleanGas</Navbar.Brand>
 					<Navbar.Toggle aria-controls="station-nav" />
 					<Navbar.Collapse id="station-nav">
-						<Nav className="ms-auto">
-							<Navbar.Text>Signed in as <strong>carman</strong></Navbar.Text>
+						<Nav className="ms-auto" as="div">
+							<Stack direction="horizontal" gap={3}>
+								<ThemeToggle />
+								<Navbar.Text>Signed in as <strong>carman</strong></Navbar.Text>
+							</Stack>
 						</Nav>
 					</Navbar.Collapse>
 				</Container>
