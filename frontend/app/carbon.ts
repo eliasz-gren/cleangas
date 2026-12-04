@@ -28,6 +28,11 @@ export type AverageMix = {
 
 export type GreenWindow = AverageMix;
 
+export type HourlyCleanPoint = {
+	time: Date;
+	percentage: number | null;
+};
+
 export function localDay(offset = 0): Date {
 	const date = new Date();
 	date.setHours(0, 0, 0, 0);
@@ -106,4 +111,17 @@ export function findGreenestWindow(
 		}
 	}
 	return greenest;
+}
+
+export function hourlyCleanPercentages(
+	periods: GenerationPeriod[],
+	from: Date,
+	to: Date,
+): HourlyCleanPoint[] {
+	const points: HourlyCleanPoint[] = [];
+	for (let time = from.getTime(); time < to.getTime(); time += 60 * 60 * 1000) {
+		const average = averageMixForRange(periods, time, time + 60 * 60 * 1000);
+		points.push({ time: new Date(time), percentage: average?.cleanPercentage ?? null });
+	}
+	return points;
 }

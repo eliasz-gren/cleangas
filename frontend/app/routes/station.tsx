@@ -17,12 +17,16 @@ import {
 	Stack,
 	Table,
 } from "react-bootstrap";
-import { GenerationMixChart } from "../GenerationMixChart";
+import {
+	CleanEnergyTimeline,
+	GenerationMixChart,
+} from "../GenerationMixChart";
 import {
 	averageMixForRange,
 	carbonPathTime,
 	CARBON_API,
 	findGreenestWindow,
+	hourlyCleanPercentages,
 	localDateValue,
 	localDay,
 	localTimeValue,
@@ -65,6 +69,10 @@ export default function StationPage() {
 	const [generationPeriods, setGenerationPeriods] = useState<GenerationPeriod[]>([]);
 	const [generationLoading, setGenerationLoading] = useState(false);
 	const [generationError, setGenerationError] = useState("");
+	const [generationRange, setGenerationRange] = useState<{
+		from: Date;
+		to: Date;
+	} | null>(null);
 
 	async function loadReservations() {
 		const params = new URLSearchParams({
@@ -124,12 +132,12 @@ export default function StationPage() {
 	}, [date, startHour, hours]);
 
 	useEffect(() => {
-		if (!showBooking) return;
+		if (!showBooking || !generationRange) return;
 		let ignore = false;
 		setGenerationLoading(true);
 		setGenerationError("");
-		const from = carbonPathTime(localDay());
-		const to = carbonPathTime(localDay(3));
+		const from = carbonPathTime(generationRange.from);
+		const to = carbonPathTime(generationRange.to);
 		fetch(`${CARBON_API}/generation/${from}/${to}`)
 			.then(async (response) => {
 				if (!response.ok) {
@@ -150,7 +158,7 @@ export default function StationPage() {
 		return () => {
 			ignore = true;
 		};
-	}, [showBooking]);
+	}, [showBooking, generationRange]);
 
 	const greenestWindow = useMemo(
 		() => findGreenestWindow(generationPeriods, Number(hours)),
@@ -164,6 +172,17 @@ export default function StationPage() {
 			Date.parse(interval.endTime),
 		);
 	}, [generationPeriods, interval]);
+	const hourlyCleanPoints = useMemo(
+		() =>
+			generationRange
+				? hourlyCleanPercentages(
+						generationPeriods,
+						generationRange.from,
+						generationRange.to,
+					)
+				: [],
+		[generationPeriods, generationRange],
+	);
 
 	function openBooking() {
 		setDate("");
@@ -172,6 +191,7 @@ export default function StationPage() {
 		setAvailability(null);
 		setBookingError("");
 		setGenerationPeriods([]);
+		setGenerationRange({ from: localDay(), to: localDay(3) });
 		setShowBooking(true);
 	}
 
@@ -526,6 +546,14 @@ export default function StationPage() {
 								mix={selectedMix}
 								loading={generationLoading}
 								dateLabel={interval ? `${new Date(interval.startTime).toLocaleString()} – ${new Date(interval.endTime).toLocaleTimeString()}` : undefined}
+							/>
+						</Col>
+					</Row>
+					<Row>
+						<Col>
+							<CleanEnergyTimeline
+								points={hourlyCleanPoints}
+								loading={generationLoading}
 							/>
 						</Col>
 					</Row>
