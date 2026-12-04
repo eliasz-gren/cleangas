@@ -57,8 +57,8 @@ export function CleanEnergyTimeline({
 			<Card.Body>
 				<Card.Title>Clean energy by hour</Card.Title>
 				<Card.Subtitle>
-					Hourly average across today and the next two days, from biomass, nuclear,
-					hydro, wind, and solar
+					Hourly average after the current hour, from biomass, nuclear, hydro,
+					wind, and solar
 				</Card.Subtitle>
 				{loading && !hasData && <Spinner animation="border" role="status" />}
 				{!loading && !hasData && (

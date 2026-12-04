@@ -46,7 +46,7 @@ export function ReservationFields({
 						value={hours}
 						onChange={(event) => onHoursChange(event.target.value)}
 					>
-						{Array.from({ length: 12 }, (_, index) => (
+						{Array.from({ length: 6 }, (_, index) => (
 							<option key={index + 1} value={index + 1}>
 								{index + 1} hour{index ? "s" : ""}
 							</option>

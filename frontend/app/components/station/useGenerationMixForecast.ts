@@ -6,6 +6,7 @@ import {
 	findGreenestWindow,
 	hourlyCleanPercentages,
 	localDay,
+	nextFullHour,
 	type AverageMix,
 	type GenerationPeriod,
 	type HourlyCleanPoint,
@@ -20,6 +21,13 @@ export function useGenerationMixForecast(
 	const [range, setRange] = useState<{ from: Date; to: Date } | null>(null);
 	const [loading, setLoading] = useState(false);
 	const [error, setError] = useState("");
+	const [currentTime, setCurrentTime] = useState(() => Date.now());
+
+	useEffect(() => {
+		if (!enabled) return;
+		const timer = window.setInterval(() => setCurrentTime(Date.now()), 60_000);
+		return () => window.clearInterval(timer);
+	}, [enabled]);
 
 	useEffect(() => {
 		if (!enabled) return;
@@ -56,8 +64,8 @@ export function useGenerationMixForecast(
 	}, [enabled]);
 
 	const greenestWindow = useMemo(
-		() => findGreenestWindow(periods, Number(hours)),
-		[periods, hours],
+		() => findGreenestWindow(periods, Number(hours), nextFullHour(new Date(currentTime)).getTime()),
+		[periods, hours, currentTime],
 	);
 	const selectedMix: AverageMix | null = useMemo(() => {
 		if (!interval) return null;
@@ -68,8 +76,12 @@ export function useGenerationMixForecast(
 		);
 	}, [periods, interval]);
 	const hourlyPoints: HourlyCleanPoint[] = useMemo(
-		() => range ? hourlyCleanPercentages(periods, range.from, range.to) : [],
-		[periods, range],
+		() => {
+			if (!range) return [];
+			const futureStart = Math.max(range.from.getTime(), nextFullHour(new Date(currentTime)).getTime());
+			return hourlyCleanPercentages(periods, new Date(futureStart), range.to);
+		},
+		[periods, range, currentTime],
 	);
 
 	return { greenestWindow, selectedMix, hourlyPoints, loading, error };

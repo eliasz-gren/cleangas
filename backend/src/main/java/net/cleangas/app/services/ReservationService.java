@@ -16,6 +16,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.time.Duration;
 
 @Service
 public class ReservationService {
@@ -47,10 +48,7 @@ public class ReservationService {
     public ReservationResponse create(ReservationRequest request) {
         Instant start = request.startTime();
         Instant end = request.endTime();
-
-        if (!end.isAfter(start)) {
-            throw new IllegalArgumentException("End time must be after start time");
-        }
+        validateReservationRange(start, end);
 
         ChargingStation station = stationRepository
                 .findByIdForUpdate(request.stationId())
@@ -106,14 +104,24 @@ public class ReservationService {
 
     @Transactional(readOnly = true)
     public boolean checkAvailability(Long stationId, Instant start, Instant end) {
-        if (!end.isAfter(start)) {
-            throw new IllegalArgumentException("End time must be after start time");
-        }
+        validateReservationRange(start, end);
 
         ChargingStation station = stationRepository.findById(stationId)
                 .orElseThrow(() -> new NotFoundException("Station not found"));
 
         return hasAvailableConnectors(station, start, end);
+    }
+
+    private void validateReservationRange(Instant start, Instant end) {
+        if (!end.isAfter(start)) {
+            throw new IllegalArgumentException("End time must be after start time");
+        }
+        if (!start.isAfter(Instant.now())) {
+            throw new IllegalArgumentException("Reservation must start in the future");
+        }
+        if (Duration.between(start, end).compareTo(Duration.ofHours(6)) > 0) {
+            throw new IllegalArgumentException("Reservations cannot be longer than 6 hours");
+        }
     }
 
     private boolean hasAvailableConnectors(

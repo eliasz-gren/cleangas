@@ -36,6 +36,13 @@ export function ReservationModal({
 		return { startTime: start.toISOString(), endTime: end.toISOString() };
 	}, [date, startTime, hours]);
 	const mix = useGenerationMixForecast(show, hours, interval);
+	const validationError = interval
+		? Date.parse(interval.startTime) <= Date.now()
+			? "Choose a reservation start time in the future."
+			: Date.parse(interval.endTime) - Date.parse(interval.startTime) > 6 * 60 * 60 * 1000
+				? "Reservations cannot be longer than 6 hours."
+				: ""
+		: "";
 
 	useEffect(() => {
 		if (!show) return;
@@ -56,7 +63,7 @@ export function ReservationModal({
 	}
 
 	async function checkAvailability() {
-		if (!interval) return;
+		if (!interval || validationError) return;
 		setChecking(true);
 		setAvailability(null);
 		setBookingError("");
@@ -75,7 +82,7 @@ export function ReservationModal({
 	}
 
 	async function reserve() {
-		if (!interval) return;
+		if (!interval || validationError) return;
 		setSaving(true);
 		setBookingError("");
 		try {
@@ -130,6 +137,7 @@ export function ReservationModal({
 							setAvailability(null);
 						}}
 					/>
+					{validationError && <Alert variant="warning">{validationError}</Alert>}
 					{bookingError && <Alert variant="danger">{bookingError}</Alert>}
 					{availability === true && (
 						<Alert variant="success">
@@ -165,14 +173,14 @@ export function ReservationModal({
 				</Button>
 				<Button
 					variant="outline-success"
-					disabled={!date || checking || saving}
+					disabled={!date || Boolean(validationError) || checking || saving}
 					onClick={checkAvailability}
 				>
 					{checking ? <><Spinner size="sm" /> Checking</> : "Check availability"}
 				</Button>
 				<Button
 					variant="success"
-					disabled={availability !== true || saving}
+					disabled={availability !== true || Boolean(validationError) || saving}
 					onClick={reserve}
 				>
 					{saving ? "Reserving…" : "Confirm reservation"}

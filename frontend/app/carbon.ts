@@ -51,6 +51,13 @@ export function localTimeValue(date: Date): string {
 	return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
 }
 
+export function nextFullHour(now = new Date()): Date {
+	const next = new Date(now);
+	next.setMinutes(0, 0, 0);
+	next.setHours(next.getHours() + 1);
+	return next;
+}
+
 export function carbonPathTime(date: Date): string {
 	return `${date.toISOString().slice(0, 16)}Z`;
 }
