@@ -6,7 +6,6 @@ import net.cleangas.app.data.Reservation;
 import net.cleangas.app.data.User;
 import net.cleangas.app.data.repository.ChargingStationRepository;
 import net.cleangas.app.data.repository.ReservationRepository;
-import net.cleangas.app.dto.ChargingStationResponse;
 import net.cleangas.app.dto.ReservationRequest;
 import net.cleangas.app.dto.ReservationResponse;
 import net.cleangas.app.exceptions.NotFoundException;
@@ -27,14 +26,14 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 
 import java.math.BigDecimal;
 import java.time.Instant;
-import java.util.List;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest
 @Testcontainers
-class ApplicationServicesIntegrationTest {
+class ReservationServiceIntegrationTest {
+
 
     @Container
     static final PostgreSQLContainer<?> postgres =
@@ -110,171 +109,6 @@ class ApplicationServicesIntegrationTest {
                 start,
                 end
         );
-    }
-
-
-    // UserService tests
-
-    @Test
-    void userServiceCreatesAndRetrievesUser() {
-        // Given
-        User user = createUser();
-
-        // When
-        User result = userService.getById(user.getId());
-
-        // Then
-        assertEquals(user.getId(), result.getId());
-        assertEquals(user.getEmail(), result.getEmail());
-        assertEquals(user.getAlias(), result.getAlias());
-    }
-
-    @Test
-    void userServiceReturnsAllUsers() {
-        // Given
-        createUser();
-        createUser();
-
-        // When
-        List<User> users = userService.getAll();
-
-        // Then
-        assertTrue(users.size() >= 2);
-    }
-
-    @Test
-    void userServiceThrowsWhenUserDoesNotExist() {
-        // Given
-        Long nonexistentUserId = -999L;
-
-        // When & Then
-        assertThrows(
-                NotFoundException.class,
-                () -> userService.getById(nonexistentUserId)
-        );
-    }
-
-    @Test
-    void userServiceDeletesUser() {
-        // Given
-        User user = createUser();
-
-        // When
-        userService.delete(user.getId());
-
-        // Then
-        assertFalse(userServiceExists(user.getId()));
-    }
-
-    private boolean userServiceExists(Long userId) {
-        try {
-            userService.getById(userId);
-            return true;
-        } catch (NotFoundException exception) {
-            return false;
-        }
-    }
-
-
-    // ChargingStationService tests
-
-    @Test
-    void stationServiceReturnsAllStations() {
-        // Given
-        createStation(2);
-        createStation(4);
-        Pageable pageable = PageRequest.of(
-                0, 10, Sort.by("id").ascending()
-        );
-
-        // When
-        Page<ChargingStationResponse> stations =
-                stationService.getStations(null, null, pageable);
-
-        // Then
-        assertTrue(stations.getTotalElements() >= 2);
-        assertFalse(stations.getContent().isEmpty());
-        assertTrue(stations.getContent().size() <= 10);
-    }
-
-    @Test
-    void stationServiceFiltersStationsByCity() {
-        // Given
-        createStation(2);
-        Pageable pageable = PageRequest.of(0, 10);
-
-        // When
-        Page<ChargingStationResponse> stations =
-                stationService.getStations("Wroclaw", null, pageable);
-
-        // Then
-        assertFalse(stations.getContent().isEmpty());
-        assertTrue(
-                stations.getContent().stream().allMatch(
-                        station -> station.city().equals("Wroclaw")
-                )
-        );
-    }
-
-    @Test
-    void stationServiceFiltersStationsByVendor() {
-        // Given
-        createStation(2, "Wroclaw", "GreenVolts");
-        Pageable pageable = PageRequest.of(0, 10);
-
-        // When
-        Page<ChargingStationResponse> stations =
-                stationService.getStations(null, "GreenVolts", pageable);
-
-        // Then
-        assertFalse(stations.getContent().isEmpty());
-        assertTrue(
-                stations.getContent().stream().allMatch(
-                        station -> station.vendor().equals("GreenVolts")
-                )
-        );
-    }
-
-    @Test
-    void stationServiceFiltersStationsByCityAndVendor() {
-        // Given
-        createStation(2, "Gdansk", "GreenVolts");
-        Pageable pageable = PageRequest.of(0, 10);
-
-        // When
-        Page<ChargingStationResponse> stations =
-                stationService.getStations("Gdansk", "GreenVolts", pageable);
-
-        // Then
-        assertFalse(stations.getContent().isEmpty());
-        assertTrue(
-                stations.getContent().stream().allMatch(
-                        station -> station.city().equals("Gdansk")
-                                && station.vendor().equals("GreenVolts")
-                )
-        );
-    }
-
-    @Test
-    void stationServiceReturnsCorrectPage() {
-        // Given
-        createStation(2);
-        createStation(2);
-        createStation(2);
-        Pageable pageable = PageRequest.of(
-                0, 2, Sort.by("id").ascending()
-        );
-
-        // When
-        Page<ChargingStationResponse> result =
-                stationService.getStations(null, null, pageable);
-
-        // Then
-        assertEquals(2, result.getContent().size());
-        assertEquals(2, result.getSize());
-        assertEquals(0, result.getNumber());
-        assertTrue(result.getTotalElements() >= 3);
-        assertTrue(result.getTotalPages() >= 2);
     }
 
 
@@ -527,6 +361,7 @@ class ApplicationServicesIntegrationTest {
 
     @Test
     void reservationServiceReturnsAllReservationsPaginated() {
+        long existingReservationCount = reservationRepository.count();
         User user = createUser();
         ChargingStation station = createStation(3);
 
@@ -543,8 +378,8 @@ class ApplicationServicesIntegrationTest {
         assertEquals(2, result.getContent().size());
         assertEquals(2, result.getSize());
         assertEquals(0, result.getNumber());
-        assertTrue(result.getTotalElements() >= 3);
-        assertTrue(result.getTotalPages() >= 2);
+        assertEquals(existingReservationCount + 3, result.getTotalElements());
+        assertEquals((existingReservationCount + 4) / 2, result.getTotalPages());
     }
 
     @Test
