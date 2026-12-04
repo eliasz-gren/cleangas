@@ -10,6 +10,7 @@ import {
 	Stack,
 } from "react-bootstrap";
 import { ReservationModal } from "../components/station/ReservationModal";
+import { StationReservationCalendar } from "../components/station/StationReservationCalendar";
 import { StationDetails } from "../components/station/StationDetails";
 import { StationReservations } from "../components/station/StationReservations";
 import { ThemeToggle } from "../components/ThemeToggle";
@@ -117,6 +118,7 @@ export default function StationPage() {
 					{station && (
 						<>
 							<StationDetails station={station} onReserve={() => setShowBooking(true)} />
+							<StationReservationCalendar stationId={station.id} />
 							<StationReservations
 								reservations={reservations}
 								page={page}

@@ -1,4 +1,5 @@
 export const API = "http://localhost:8080/api";
+export const CURRENT_USER_ID = 1; // carman is the first user in the sample data
 
 export type Page<T> = {
 	content: T[];

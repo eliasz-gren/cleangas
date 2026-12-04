@@ -1,12 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { Alert, Button, Modal, Spinner, Stack } from "react-bootstrap";
 import { localDateValue, localDay, localTimeValue } from "../../carbon";
-import { API, readJson, type Reservation, type Station } from "../../lib";
+import { API, CURRENT_USER_ID, readJson, type Reservation, type Station } from "../../lib";
 import { GenerationMixPanel } from "./GenerationMixPanel";
 import { ReservationFields } from "./ReservationFields";
 import { useGenerationMixForecast } from "./useGenerationMixForecast";
-
-const USER_ID = 1; // the sample data seeds carman as the first user
 
 type ReservationModalProps = {
 	station: Station;
@@ -91,7 +89,7 @@ export function ReservationModal({
 					method: "POST",
 					headers: { "Content-Type": "application/json" },
 					body: JSON.stringify({
-						userId: USER_ID,
+						userId: CURRENT_USER_ID,
 						stationId: station.id,
 						...interval,
 					}),

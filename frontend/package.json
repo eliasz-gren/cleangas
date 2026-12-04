@@ -9,11 +9,14 @@
     "typecheck": "react-router typegen && tsc"
   },
   "dependencies": {
+    "@fullcalendar/bootstrap5": "^7.1.5",
+    "@fullcalendar/react": "^7.1.5",
     "@react-router/node": "^8.5.3",
     "@react-router/serve": "^8.5.3",
     "@types/plotly.js": "^1.38.4",
     "@types/react-plotly.js": "^2.6.4",
     "bootstrap": "^5.3.9",
+    "bootstrap-icons": "^1.13.2",
     "isbot": "^5.1.36",
     "plotly.js": "^4.3.1",
     "react": "^19.3.1",
