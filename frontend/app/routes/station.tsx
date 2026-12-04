@@ -17,6 +17,18 @@ import {
 	Stack,
 	Table,
 } from "react-bootstrap";
+import { GenerationMixChart } from "../GenerationMixChart";
+import {
+	averageMixForRange,
+	carbonPathTime,
+	CARBON_API,
+	findGreenestWindow,
+	localDateValue,
+	localDay,
+	localTimeValue,
+	type AverageMix,
+	type GenerationPeriod,
+} from "../carbon";
 import {
 	API,
 	formatDate,
@@ -50,6 +62,9 @@ export default function StationPage() {
 	const [checking, setChecking] = useState(false);
 	const [saving, setSaving] = useState(false);
 	const [bookingError, setBookingError] = useState("");
+	const [generationPeriods, setGenerationPeriods] = useState<GenerationPeriod[]>([]);
+	const [generationLoading, setGenerationLoading] = useState(false);
+	const [generationError, setGenerationError] = useState("");
 
 	async function loadReservations() {
 		const params = new URLSearchParams({
@@ -108,13 +123,65 @@ export default function StationPage() {
 		return { startTime: start.toISOString(), endTime: end.toISOString() };
 	}, [date, startHour, hours]);
 
+	useEffect(() => {
+		if (!showBooking) return;
+		let ignore = false;
+		setGenerationLoading(true);
+		setGenerationError("");
+		const from = carbonPathTime(localDay());
+		const to = carbonPathTime(localDay(3));
+		fetch(`${CARBON_API}/generation/${from}/${to}`)
+			.then(async (response) => {
+				if (!response.ok) {
+					const body = await response.json().catch(() => null);
+					throw new Error(body?.error?.message ?? "Could not load generation mix data.");
+				}
+				return response.json() as Promise<{ data: GenerationPeriod[] }>;
+			})
+			.then((body) => {
+				if (!ignore) setGenerationPeriods(body.data ?? []);
+			})
+			.catch((e: Error) => {
+				if (!ignore) setGenerationError(e.message);
+			})
+			.finally(() => {
+				if (!ignore) setGenerationLoading(false);
+			});
+		return () => {
+			ignore = true;
+		};
+	}, [showBooking]);
+
+	const greenestWindow = useMemo(
+		() => findGreenestWindow(generationPeriods, Number(hours)),
+		[generationPeriods, hours],
+	);
+	const selectedMix: AverageMix | null = useMemo(() => {
+		if (!interval) return null;
+		return averageMixForRange(
+			generationPeriods,
+			Date.parse(interval.startTime),
+			Date.parse(interval.endTime),
+		);
+	}, [generationPeriods, interval]);
+
 	function openBooking() {
 		setDate("");
 		setStartHour("09:00");
 		setHours("1");
 		setAvailability(null);
 		setBookingError("");
+		setGenerationPeriods([]);
 		setShowBooking(true);
+	}
+
+	function chooseGreenestWindow() {
+		if (!greenestWindow) return;
+		const start = new Date(greenestWindow.from);
+		setDate(localDateValue(start));
+		setStartHour(localTimeValue(start));
+		setAvailability(null);
+		setBookingError("");
 	}
 
 	async function checkAvailability() {
@@ -175,7 +242,8 @@ export default function StationPage() {
 		}
 	}
 
-	const today = new Date().toLocaleDateString("en-CA");
+	const today = localDateValue(localDay());
+	const lastAvailableDate = localDateValue(localDay(2));
 	return (
 		<>
 			<Navbar bg="light" expand="lg">
@@ -365,7 +433,13 @@ export default function StationPage() {
 				</Stack>
 			</Container>
 
-			<Modal show={showBooking} onHide={() => setShowBooking(false)} centered>
+			<Modal
+				show={showBooking}
+				onHide={() => setShowBooking(false)}
+				centered
+				scrollable
+				size="xl"
+			>
 				<Modal.Header closeButton>
 					<Modal.Title>Reserve a connector</Modal.Title>
 				</Modal.Header>
@@ -382,6 +456,7 @@ export default function StationPage() {
 							<Form.Control
 								type="date"
 								min={today}
+								max={lastAvailableDate}
 								value={date}
 								onChange={(e) => {
 									setDate(e.target.value);
@@ -432,11 +507,40 @@ export default function StationPage() {
 							<p>This station is fully booked for that time. Try another time.</p>
 						</Alert>
 					)}
+					{generationError && <Alert variant="warning">{generationError}</Alert>}
+					<Alert variant="light">
+						Generation mix charts use Great Britain grid data. Percentages are averaged across the selected reservation hours.
+					</Alert>
+					<Row>
+						<Col md={6}>
+							<GenerationMixChart
+								title="Cleanest available mix"
+								mix={greenestWindow}
+								loading={generationLoading}
+								dateLabel={greenestWindow ? new Date(greenestWindow.from).toLocaleString() : undefined}
+							/>
+						</Col>
+						<Col md={6}>
+							<GenerationMixChart
+								title="Selected reservation mix"
+								mix={selectedMix}
+								loading={generationLoading}
+								dateLabel={interval ? `${new Date(interval.startTime).toLocaleString()} – ${new Date(interval.endTime).toLocaleTimeString()}` : undefined}
+							/>
+						</Col>
+					</Row>
 					</Stack>
 				</Modal.Body>
 				<Modal.Footer>
 					<Button variant="secondary" onClick={() => setShowBooking(false)}>
 						Close
+					</Button>
+					<Button
+						variant="outline-success"
+						disabled={!greenestWindow || generationLoading}
+						onClick={chooseGreenestWindow}
+					>
+						Use greenest time
 					</Button>
 					<Button
 						variant="outline-success"
