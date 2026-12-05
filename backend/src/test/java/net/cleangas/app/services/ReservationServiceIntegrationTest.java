@@ -9,6 +9,8 @@ import net.cleangas.app.data.repository.ReservationRepository;
 import net.cleangas.app.dto.ReservationRequest;
 import net.cleangas.app.dto.ReservationResponse;
 import net.cleangas.app.exceptions.NotFoundException;
+import net.cleangas.app.exceptions.InvalidReservationException;
+import net.cleangas.app.exceptions.ReservationConflictException;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -144,7 +146,7 @@ class ReservationServiceIntegrationTest {
 
         // When & Then
         assertThrows(
-                IllegalArgumentException.class,
+                InvalidReservationException.class,
                 () -> reservationService.create(request)
         );
     }
@@ -195,7 +197,7 @@ class ReservationServiceIntegrationTest {
 
         // Then
         assertThrows(
-                IllegalStateException.class,
+                ReservationConflictException.class,
                 () -> reservationService.create(request3)
         );
     }
@@ -257,7 +259,7 @@ class ReservationServiceIntegrationTest {
 
         // When & Then
         assertThrows(
-                IllegalStateException.class,
+                ReservationConflictException.class,
                 () -> reservationService.cancel(created.id())
         );
     }
@@ -352,7 +354,7 @@ class ReservationServiceIntegrationTest {
 
         // When & Then
         assertThrows(
-                IllegalArgumentException.class,
+                InvalidReservationException.class,
                 () -> reservationService.checkAvailability(
                         station.getId(), end, start
                 )

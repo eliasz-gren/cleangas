@@ -1,6 +1,8 @@
 package net.cleangas.app.controller;
 
 import net.cleangas.app.exceptions.NotFoundException;
+import net.cleangas.app.exceptions.InvalidReservationException;
+import net.cleangas.app.exceptions.ReservationConflictException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -9,7 +11,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
     @ExceptionHandler(NotFoundException.class)
-    public ProblemDetail handleIllegalState(NotFoundException ex) {
+    public ProblemDetail handleNotFound(NotFoundException ex) {
         ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(
                 HttpStatus.NOT_FOUND,
                 ex.getMessage()
@@ -18,23 +20,23 @@ public class GlobalExceptionHandler {
         return problemDetail;
     }
 
-    @ExceptionHandler(IllegalStateException.class)
-    public ProblemDetail handleIllegalState(IllegalStateException ex) {
+    @ExceptionHandler(ReservationConflictException.class)
+    public ProblemDetail handleReservationConflict(ReservationConflictException ex) {
         ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(
-                HttpStatus.BAD_REQUEST,
+                HttpStatus.CONFLICT,
                 ex.getMessage()
         );
-        problemDetail.setTitle("Illegal state");
+        problemDetail.setTitle("Reservation conflict");
         return problemDetail;
     }
 
-    @ExceptionHandler(IllegalArgumentException.class)
-    public ProblemDetail handleIllegalArgument(IllegalArgumentException ex) {
+    @ExceptionHandler(InvalidReservationException.class)
+    public ProblemDetail handleInvalidReservation(InvalidReservationException ex) {
         ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(
                 HttpStatus.BAD_REQUEST,
                 ex.getMessage()
         );
-        problemDetail.setTitle("Illegal argument");
+        problemDetail.setTitle("Invalid reservation");
         return problemDetail;
     }
 }

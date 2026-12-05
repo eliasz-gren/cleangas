@@ -9,7 +9,9 @@ import net.cleangas.app.data.repository.ReservationRepository;
 import net.cleangas.app.data.repository.UserRepository;
 import net.cleangas.app.dto.ReservationRequest;
 import net.cleangas.app.dto.ReservationResponse;
+import net.cleangas.app.exceptions.InvalidReservationException;
 import net.cleangas.app.exceptions.NotFoundException;
+import net.cleangas.app.exceptions.ReservationConflictException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -58,7 +60,7 @@ public class ReservationService {
                 .orElseThrow(() -> new NotFoundException("User not found"));
 
         if (!hasAvailableConnectors(station, start, end)) {
-            throw new IllegalStateException("Station is fully booked");
+            throw new ReservationConflictException("Station is fully booked");
         }
 
         Reservation reservation = Reservation.builder()
@@ -82,7 +84,7 @@ public class ReservationService {
         ).orElseThrow(() -> new NotFoundException("Station not found"));
 
         if (reservation.getStatus() == Reservation.ReservationStatus.CANCELLED) {
-            throw new IllegalStateException("Reservation is already cancelled");
+            throw new ReservationConflictException("Reservation is already cancelled");
         }
 
         reservation.setStatus(Reservation.ReservationStatus.CANCELLED);
@@ -114,13 +116,13 @@ public class ReservationService {
 
     private void validateReservationRange(Instant start, Instant end) {
         if (!end.isAfter(start)) {
-            throw new IllegalArgumentException("End time must be after start time");
+            throw new InvalidReservationException("End time must be after start time");
         }
         if (!start.isAfter(Instant.now())) {
-            throw new IllegalArgumentException("Reservation must start in the future");
+            throw new InvalidReservationException("Reservation must start in the future");
         }
         if (Duration.between(start, end).compareTo(Duration.ofHours(6)) > 0) {
-            throw new IllegalArgumentException("Reservations cannot be longer than 6 hours");
+            throw new InvalidReservationException("Reservations cannot be longer than 6 hours");
         }
     }
 
