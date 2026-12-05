@@ -15,6 +15,19 @@ import { AppNavbar } from "../components/AppNavbar";
 import { useAuth } from "../auth";
 import { API, apiFetch, readJson, type Page, type Reservation, type Station } from "../lib";
 
+const RESERVATIONS_PAGE_SIZE = 10;
+
+async function fetchReservations(stationId: number, page: number) {
+	const params = new URLSearchParams({
+		page: String(page),
+		size: String(RESERVATIONS_PAGE_SIZE),
+		sort: "startTime,asc",
+	});
+	return readJson<Page<Reservation>>(
+		await apiFetch(`${API}/reservations/station/${stationId}?${params}`),
+	);
+}
+
 export function meta() {
 	return [{ title: "CleanGas · Station details" }];
 }
@@ -36,16 +49,13 @@ export default function StationPage() {
 	}, []);
 
 	async function loadReservations() {
-		const params = new URLSearchParams({
-			page: String(page),
-			size: "8",
-			sort: "startTime,asc",
-		});
-		const data = await readJson<Page<Reservation>>(
-			await apiFetch(`${API}/reservations/station/${id}?${params}`),
-		);
+		const data = await fetchReservations(id, page);
 		setReservations(data);
 	}
+
+	useEffect(() => {
+		setPage(0);
+	}, [id]);
 
 	useEffect(() => {
 		let ignore = false;
@@ -54,21 +64,15 @@ export default function StationPage() {
 			apiFetch(`${API}/stations?page=0&size=1000&sort=id,asc`).then(
 				readJson<Page<Station>>,
 			),
-			user && !authLoading ? (async () => {
-				const params = new URLSearchParams({
-					page: String(page),
-					size: "8",
-					sort: "startTime,asc",
-				});
-				return readJson<Page<Reservation>>(
-					await apiFetch(`${API}/reservations/station/${id}?${params}`),
-				);
-			})() : Promise.resolve(null),
+			user && !authLoading ? fetchReservations(id, page) : Promise.resolve(null),
 		])
 			.then(([stationPage, reservationPage]) => {
 				if (ignore) return;
 				setStation(stationPage.content.find((item) => item.id === id) ?? null);
 				setReservations(reservationPage);
+				if (reservationPage && page >= reservationPage.page.totalPages) {
+					setPage(Math.max(0, reservationPage.page.totalPages - 1));
+				}
 				setError("");
 			})
 			.catch((requestError: Error) => {

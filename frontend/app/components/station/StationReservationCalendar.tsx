@@ -111,8 +111,7 @@ export function StationReservationCalendar({ stationId }: { stationId: number })
 			title: `${isCurrentUser ? "You" : "Other user"} · ${reservation.stationCity}`,
 			start: reservation.startTime,
 			end: reservation.endTime,
-			backgroundColor: color,
-			borderColor: color,
+			color,
 			textColor: "#ffffff",
 		};
 	}), [visibleReservations]);
