@@ -2,6 +2,7 @@ package net.cleangas.app.services;
 
 import net.cleangas.app.data.repository.ChargingStationRepository;
 import net.cleangas.app.dto.ChargingStationResponse;
+import net.cleangas.app.exceptions.NotFoundException;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -40,5 +41,11 @@ public class ChargingStationService {
 
         return repository.findAll(pageable)
                 .map(ChargingStationResponse::from);
+    }
+
+    public ChargingStationResponse getStation(Long stationId) {
+        return repository.findById(stationId)
+                .map(ChargingStationResponse::from)
+                .orElseThrow(() -> new NotFoundException("Station not found"));
     }
 }

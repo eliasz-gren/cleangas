@@ -61,14 +61,12 @@ export default function StationPage() {
 		let ignore = false;
 		setLoading(true);
 		Promise.all([
-			apiFetch(`${API}/stations?page=0&size=1000&sort=id,asc`).then(
-				readJson<Page<Station>>,
-			),
+			apiFetch(`${API}/stations/${id}`).then(readJson<Station>),
 			user && !authLoading ? fetchReservations(id, page) : Promise.resolve(null),
 		])
-			.then(([stationPage, reservationPage]) => {
+			.then(([stationData, reservationPage]) => {
 				if (ignore) return;
-				setStation(stationPage.content.find((item) => item.id === id) ?? null);
+				setStation(stationData);
 				setReservations(reservationPage);
 				if (reservationPage && page >= reservationPage.page.totalPages) {
 					setPage(Math.max(0, reservationPage.page.totalPages - 1));

@@ -6,6 +6,7 @@ import net.cleangas.app.services.ChargingStationService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Page;
@@ -44,5 +45,17 @@ public class ChargingStationController {
             ) @ParameterObject Pageable pageable
     ) {
         return service.getStations(city, vendor, pageable);
+    }
+
+    @GetMapping("/{id}")
+    @Operation(summary = "Get a charging station", description = "Returns one charging station by its ID.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Charging station returned"),
+            @ApiResponse(responseCode = "404", description = "Charging station not found")
+    })
+    public ChargingStationResponse getStation(
+            @Parameter(description = "Charging station ID") @PathVariable Long id
+    ) {
+        return service.getStation(id);
     }
 }
