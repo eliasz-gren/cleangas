@@ -21,14 +21,18 @@ public interface ReservationRepository
     Page<Reservation> findByStationId(Long stationId, Pageable pageable);
 
     @Query("""
-            SELECT COUNT(r)
+            SELECT r
             FROM Reservation r
             WHERE r.station.id = :stationId
                AND r.status = 'CONFIRMED'
                AND r.startTime < :end
                AND r.endTime > :start
             """)
-    long countOverlapping(Long stationId, Instant start, Instant end);
+    List<Reservation> findConfirmedOverlapping(
+            @Param("stationId") Long stationId,
+            @Param("start") Instant start,
+            @Param("end") Instant end
+    );
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT r FROM Reservation r WHERE r.id = :id")

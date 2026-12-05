@@ -19,6 +19,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.time.Duration;
+import java.util.NavigableMap;
+import java.util.TreeMap;
 
 @Service
 public class ReservationService {
@@ -134,11 +136,29 @@ public class ReservationService {
             Instant start,
             Instant end
     ) {
-        long booked = repository.countOverlapping(
+        NavigableMap<Instant, Integer> occupancyChanges = new TreeMap<>();
+        for (Reservation reservation : repository.findConfirmedOverlapping(
                 station.getId(), start, end
-        );
+        )) {
+            Instant overlapStart = reservation.getStartTime().isAfter(start)
+                    ? reservation.getStartTime()
+                    : start;
+            Instant overlapEnd = reservation.getEndTime().isBefore(end)
+                    ? reservation.getEndTime()
+                    : end;
 
-        return booked < station.getConnectorAmount();
+            occupancyChanges.merge(overlapStart, 1, Integer::sum);
+            occupancyChanges.merge(overlapEnd, -1, Integer::sum);
+        }
+
+        int concurrentReservations = 0;
+        int peakReservations = 0;
+        for (int change : occupancyChanges.values()) {
+            concurrentReservations += change;
+            peakReservations = Math.max(peakReservations, concurrentReservations);
+        }
+
+        return peakReservations < station.getConnectorAmount();
     }
 
     private ReservationResponse toResponse(Reservation reservation, Long viewerId) {
