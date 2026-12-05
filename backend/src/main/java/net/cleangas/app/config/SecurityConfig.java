@@ -76,8 +76,21 @@ public class SecurityConfig {
     }
 
     @Bean
-    CookieCsrfTokenRepository csrfTokenRepository() {
-        return CookieCsrfTokenRepository.withHttpOnlyFalse();
+    CookieCsrfTokenRepository csrfTokenRepository(
+            @Value("${cleangas.security.cookie-secure:}") String secureCookieSetting,
+            @Value("${cleangas.security.cookie-same-site:Strict}") String cookieSameSite,
+            @Value("${cleangas.security.cookie-partitioned:false}") boolean partitionedCookie,
+            Environment environment
+    ) {
+        boolean secureCookie = secureCookieSetting.isBlank()
+                ? !environment.acceptsProfiles(Profiles.of("dev"))
+                : Boolean.parseBoolean(secureCookieSetting);
+        CookieCsrfTokenRepository repository = CookieCsrfTokenRepository.withHttpOnlyFalse();
+        repository.setCookieCustomizer(cookie -> cookie
+                .secure(secureCookie || partitionedCookie)
+                .sameSite(cookieSameSite)
+                .partitioned(partitionedCookie));
+        return repository;
     }
 
     @Bean

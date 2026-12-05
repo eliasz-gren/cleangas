@@ -38,11 +38,15 @@ public class AuthController {
     private final AuthService authService;
     private final CookieCsrfTokenRepository csrfTokenRepository;
     private final boolean secureCookie;
+    private final String cookieSameSite;
+    private final boolean partitionedCookie;
 
     public AuthController(
             AuthService authService,
             CookieCsrfTokenRepository csrfTokenRepository,
             @Value("${cleangas.security.cookie-secure:}") String secureCookieSetting,
+            @Value("${cleangas.security.cookie-same-site:Strict}") String cookieSameSite,
+            @Value("${cleangas.security.cookie-partitioned:false}") boolean partitionedCookie,
             Environment environment
     ) {
         this.authService = authService;
@@ -50,6 +54,8 @@ public class AuthController {
         this.secureCookie = secureCookieSetting.isBlank()
                 ? !environment.acceptsProfiles(Profiles.of("dev"))
                 : Boolean.parseBoolean(secureCookieSetting);
+        this.cookieSameSite = cookieSameSite;
+        this.partitionedCookie = partitionedCookie;
     }
 
     @GetMapping("/csrf")
@@ -155,8 +161,9 @@ public class AuthController {
     private ResponseCookie accessCookie(String value, Duration maxAge) {
         return ResponseCookie.from(CookieBearerTokenResolver.COOKIE_NAME, value)
                 .httpOnly(true)
-                .secure(secureCookie)
-                .sameSite("Strict")
+                .secure(secureCookie || partitionedCookie)
+                .sameSite(cookieSameSite)
+                .partitioned(partitionedCookie)
                 .path("/")
                 .maxAge(maxAge)
                 .build();
