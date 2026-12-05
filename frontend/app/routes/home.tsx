@@ -133,7 +133,7 @@ export default function Home() {
 						<Card.Header>
 							<Stack direction="horizontal" gap={2}>
 								<strong>Available stations</strong>
-								<Badge bg="secondary">{stations?.totalElements ?? "—"}</Badge>
+							<Badge bg="secondary">{stations?.page.totalElements ?? "—"}</Badge>
 							</Stack>
 						</Card.Header>
 						<Table responsive hover>
@@ -193,15 +193,15 @@ export default function Home() {
 							<Stack direction="horizontal" gap={3}>
 								<span>
 									Showing {stations?.content.length ?? 0} of{" "}
-									{stations?.totalElements ?? 0}
+									{stations?.page.totalElements ?? 0}
 								</span>
-								{stations && stations.totalPages > 1 && (
+								{stations && stations.page.totalPages > 1 && (
 									<Pagination>
 										<Pagination.Prev
 											disabled={page === 0 || loading}
 											onClick={() => setPage(page - 1)}
 										/>
-										{Array.from({ length: stations.totalPages }, (_, index) => (
+										{Array.from({ length: stations.page.totalPages }, (_, index) => (
 											<Pagination.Item
 												key={index}
 												active={page === index}
@@ -211,7 +211,7 @@ export default function Home() {
 											</Pagination.Item>
 										))}
 										<Pagination.Next
-											disabled={page + 1 >= stations.totalPages || loading}
+											disabled={page + 1 >= stations.page.totalPages || loading}
 											onClick={() => setPage(page + 1)}
 										/>
 									</Pagination>

@@ -37,7 +37,7 @@ export function StationReservations({
 			<Card.Header>
 				<Stack direction="horizontal" gap={2}>
 					<strong>Reservations</strong>
-					<Badge bg="secondary">{reservations?.totalElements ?? 0}</Badge>
+					<Badge bg="secondary">{reservations?.page.totalElements ?? 0}</Badge>
 				</Stack>
 			</Card.Header>
 			<Table responsive hover>
@@ -82,7 +82,7 @@ export function StationReservations({
 			</Table>
 			<Card.Footer>
 				<Stack direction="horizontal" gap={3}>
-					<span>Showing {reservations?.content.length ?? 0} of {reservations?.totalElements ?? 0}</span>
+					<span>Showing {reservations?.content.length ?? 0} of {reservations?.page.totalElements ?? 0}</span>
 					{totalPages > 1 && (
 						<Pagination>
 							<Pagination.Prev disabled={page === 0 || loading} onClick={() => onPageChange(page - 1)} />

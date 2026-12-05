@@ -62,7 +62,7 @@ export function StationReservationCalendar({ stationId }: { stationId: number })
 				await fetch(`${API}/reservations/station/${stationId}?${firstParams}`),
 			);
 			const remainingPages = await Promise.all(
-				Array.from({ length: Math.max(0, firstPage.totalPages - 1) }, async (_, index) => {
+				Array.from({ length: Math.max(0, firstPage.page.totalPages - 1) }, async (_, index) => {
 					const params = new URLSearchParams({ page: String(index + 1), size: String(pageSize), sort: "startTime,asc" });
 					return readJson<Page<Reservation>>(
 						await fetch(`${API}/reservations/station/${stationId}?${params}`),

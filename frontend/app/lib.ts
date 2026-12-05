@@ -3,9 +3,12 @@ export const CURRENT_USER_ID = 1; // carman is the first user in the sample data
 
 export type Page<T> = {
 	content: T[];
-	number: number;
-	totalPages: number;
-	totalElements: number;
+	page: {
+		size: number;
+		totalElements: number;
+		totalPages: number;
+		number: number;
+	};
 };
 
 export type Station = {

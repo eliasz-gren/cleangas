@@ -127,7 +127,7 @@ export default function StationPage() {
 							<StationReservations
 								reservations={reservations}
 								page={page}
-								totalPages={reservations?.totalPages ?? 0}
+								totalPages={reservations?.page.totalPages ?? 0}
 								loading={loading}
 								onPageChange={setPage}
 								onCancel={cancelReservation}
