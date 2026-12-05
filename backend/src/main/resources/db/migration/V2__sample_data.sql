@@ -7,19 +7,19 @@ INSERT INTO stations
     (longitude, latitude, address, city, vendor, power,
      connector_amount, connector_type, price_per_kwh)
 VALUES
-    (17.0610, 51.1100, 'Plac Grunwaldzki 22', 'Wroclaw',
+    (-0.1419, 51.5152, '100 Oxford Street', 'London',
      'CleanGas', 150, 3, 'CCS', 3.7000),
 
-    (17.0250, 51.0870, 'Powstancow Slaskich 95', 'Wroclaw',
+    (-2.2426, 53.4779, '1 Piccadilly', 'Manchester',
      'GreenVolts', 100, 4, 'CCS', 3.5000),
 
-    (16.9900, 51.1160, 'Legnicka 58', 'Wroclaw',
+    (-1.8990, 52.4778, '1 New Street', 'Birmingham',
      'CleanGas', 50, 1, 'CCS', 3.3000),
 
-    (17.0350, 51.0980, 'Sucha 1', 'Wroclaw',
+    (-2.5817, 51.4490, '1 Temple Quay', 'Bristol',
      'GreenVolts', 150, 6, 'CCS', 3.8000),
 
-    (18.6466, 54.3520, 'Dluga 1', 'Gdansk',
+    (-1.5438, 53.7974, '1 Briggate', 'Leeds',
      'CleanGas', 100, 3, 'CCS', 3.4000);
 
 INSERT INTO reservations
@@ -27,8 +27,8 @@ INSERT INTO reservations
 VALUES (
     (SELECT id FROM users WHERE email = 'carman@example.com'),
     (SELECT id FROM stations
-     WHERE address = 'Plac Grunwaldzki 22' AND city = 'Wroclaw'),
-    TIMESTAMPTZ '2027-05-15 10:00:00 Europe/Warsaw',
-    TIMESTAMPTZ '2027-05-15 13:00:00 Europe/Warsaw',
+     WHERE address = '100 Oxford Street' AND city = 'London'),
+    TIMESTAMPTZ '2027-05-15 10:00:00 Europe/London',
+    TIMESTAMPTZ '2027-05-15 13:00:00 Europe/London',
     'CONFIRMED'
 );
