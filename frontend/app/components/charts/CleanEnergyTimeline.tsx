@@ -7,7 +7,7 @@ import { usePlotComponent } from "./usePlotComponent";
 type CleanEnergyTrace = {
 	type: "scatter";
 	mode: "lines";
-	x: Date[];
+	x: string[];
 	y: (number | null)[];
 	connectgaps: false;
 	fill: "tozeroy";
@@ -28,16 +28,23 @@ export function CleanEnergyTimeline({
 	const textColor = theme === "dark" ? "#f8f9fa" : "#212529";
 	const gridColor = theme === "dark" ? "rgba(255,255,255,0.15)" : "rgba(0,0,0,0.1)";
 	const hasData = points.some((point) => point.percentage !== null);
+	const localTimeLabels = points.map((point) => point.time.toLocaleString(undefined, {
+		weekday: "short",
+		month: "short",
+		day: "numeric",
+		hour: "2-digit",
+		minute: "2-digit",
+	}));
 	const trace: CleanEnergyTrace = {
 		type: "scatter",
 		mode: "lines",
-		x: points.map((point) => point.time),
+		x: localTimeLabels,
 		y: points.map((point) => point.percentage),
 		connectgaps: false,
 		fill: "tozeroy",
 		fillcolor: "rgba(25, 135, 84, 0.12)",
 		line: { color: "#198754", width: 3 },
-		hovertemplate: "%{x|%a, %b %d %H:%M}<br>%{y:.1f}% clean<extra></extra>",
+		hovertemplate: "%{x}<br>%{y:.1f}% clean<extra></extra>",
 	};
 	const layout: PlotParams["layout"] = {
 		autosize: true,
@@ -49,10 +56,10 @@ export function CleanEnergyTimeline({
 		plot_bgcolor: "rgba(0,0,0,0)",
 		font: { family: "Inter, sans-serif", color: textColor },
 		xaxis: {
-			type: "date",
+			type: "category",
 			title: "Local time",
-			tickformat: "%a %H:%M",
-			dtick: 6 * 60 * 60 * 1000,
+			tickmode: "array",
+			tickvals: localTimeLabels.filter((_, index) => index % 6 === 0),
 			color: textColor,
 			gridcolor: gridColor,
 		},

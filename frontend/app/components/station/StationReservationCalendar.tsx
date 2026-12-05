@@ -152,6 +152,7 @@ export function StationReservationCalendar({ stationId }: { stationId: number })
 						plugins={[bootstrap5Plugin, dayGridPlugin, timeGridPlugin, listPlugin]}
 						initialView="dayGridMonth"
 						headerToolbar={{ start: "prev,next today", center: "title", end: "dayGridMonth,timeGridWeek,listMonth" }}
+						timeZone="local"
 						height="auto"
 						events={calendarEvents}
 						noEventsContent="No reservations"

@@ -29,6 +29,11 @@ export default function StationPage() {
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState("");
 	const [showBooking, setShowBooking] = useState(false);
+	const [timeZone, setTimeZone] = useState("");
+
+	useEffect(() => {
+		setTimeZone(Intl.DateTimeFormat().resolvedOptions().timeZone);
+	}, []);
 
 	async function loadReservations() {
 		const params = new URLSearchParams({
@@ -133,6 +138,7 @@ export default function StationPage() {
 								onHide={() => setShowBooking(false)}
 								onReserved={loadReservations}
 							/>
+							{timeZone && <Alert variant="secondary">All reservation times are shown in your local time zone ({timeZone}).</Alert>}
 						</>
 					)}
 				</Stack>

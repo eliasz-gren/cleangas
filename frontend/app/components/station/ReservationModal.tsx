@@ -13,6 +13,19 @@ type ReservationModalProps = {
 	onReserved: () => Promise<void>;
 };
 
+type ReservationInterval = { startTime: string; endTime: string };
+
+function getValidationError(interval: ReservationInterval | null, now = Date.now()) {
+	if (!interval) return "";
+	if (Date.parse(interval.startTime) <= now) {
+		return "Choose a reservation start time in the future.";
+	}
+	if (Date.parse(interval.endTime) - Date.parse(interval.startTime) > 6 * 60 * 60 * 1000) {
+		return "Reservations cannot be longer than 6 hours.";
+	}
+	return "";
+}
+
 export function ReservationModal({
 	station,
 	show,
@@ -26,6 +39,7 @@ export function ReservationModal({
 	const [checking, setChecking] = useState(false);
 	const [saving, setSaving] = useState(false);
 	const [bookingError, setBookingError] = useState("");
+	const [now, setNow] = useState(() => Date.now());
 
 	const interval = useMemo(() => {
 		if (!date || !startTime || !hours) return null;
@@ -34,13 +48,13 @@ export function ReservationModal({
 		return { startTime: start.toISOString(), endTime: end.toISOString() };
 	}, [date, startTime, hours]);
 	const mix = useGenerationMixForecast(show, hours, interval);
-	const validationError = interval
-		? Date.parse(interval.startTime) <= Date.now()
-			? "Choose a reservation start time in the future."
-			: Date.parse(interval.endTime) - Date.parse(interval.startTime) > 6 * 60 * 60 * 1000
-				? "Reservations cannot be longer than 6 hours."
-				: ""
-		: "";
+	const validationError = getValidationError(interval, now);
+
+	useEffect(() => {
+		if (!show) return;
+		const timer = window.setInterval(() => setNow(Date.now()), 15_000);
+		return () => window.clearInterval(timer);
+	}, [show]);
 
 	useEffect(() => {
 		if (!show) return;
@@ -61,7 +75,12 @@ export function ReservationModal({
 	}
 
 	async function checkAvailability() {
-		if (!interval || validationError) return;
+		const currentValidationError = getValidationError(interval);
+		if (!interval || currentValidationError) {
+			setAvailability(null);
+			if (currentValidationError) setBookingError(currentValidationError);
+			return;
+		}
 		setChecking(true);
 		setAvailability(null);
 		setBookingError("");
@@ -80,7 +99,12 @@ export function ReservationModal({
 	}
 
 	async function reserve() {
-		if (!interval || validationError) return;
+		const currentValidationError = getValidationError(interval);
+		if (!interval || currentValidationError) {
+			setAvailability(null);
+			if (currentValidationError) setBookingError(currentValidationError);
+			return;
+		}
 		setSaving(true);
 		setBookingError("");
 		try {
