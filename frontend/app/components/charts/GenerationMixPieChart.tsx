@@ -64,7 +64,7 @@ export function GenerationMixPieChart({
 	};
 	const layout: PlotParams["layout"] = {
 		autosize: true,
-		height: 500,
+		height: 420,
 		margin: { top: 8, right: 8, bottom: 8, left: 8 },
 		showlegend: false,
 		paper_bgcolor: "rgba(0,0,0,0)",
@@ -87,7 +87,7 @@ export function GenerationMixPieChart({
 						layout={layout}
 						config={{ displayModeBar: false, responsive: true }}
 						useResizeHandler
-						style={{ width: "100%", height: "500px" }}
+						style={{ width: "100%", height: "min(420px, 90vw)" }}
 					/>
 				)}
 			</Card.Body>

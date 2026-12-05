@@ -31,7 +31,7 @@ export function ReservationFields({
 					onChange={(event) => onDateChange(event.target.value)}
 				/>
 			</Form.Group>
-			<Row>
+			<Row className="g-3">
 				<Form.Group as={Col} xs={6} controlId="booking-start">
 					<Form.Label>Start time</Form.Label>
 					<Form.Control

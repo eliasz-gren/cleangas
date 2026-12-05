@@ -40,7 +40,38 @@ export function StationReservations({
 					<Badge bg="secondary">{reservations?.page.totalElements ?? 0}</Badge>
 				</Stack>
 			</Card.Header>
-			<Table responsive hover>
+			<div className="d-md-none">
+				{reservations?.content.map((reservation) => (
+					<div key={reservation.id} className="border-bottom p-3">
+						<div className="d-flex align-items-center justify-content-between gap-2 mb-2">
+							<strong>Reservation #{reservation.id}</strong>
+							<Badge bg={reservation.status === "CONFIRMED" ? "success" : "secondary"}>
+								{reservation.status.toLowerCase()}
+							</Badge>
+						</div>
+						<dl className="row small mb-0">
+							<dt className="col-4">Start</dt><dd className="col-8">{formatDate(reservation.startTime)}</dd>
+							<dt className="col-4">End</dt><dd className="col-8">{formatDate(reservation.endTime)}</dd>
+						</dl>
+						{reservation.status === "CONFIRMED" && reservation.isMine && (
+							<Button
+								className="w-100 mt-2"
+								size="sm"
+								variant="outline-danger"
+								disabled={cancellingId === reservation.id}
+								onClick={() => cancel(reservation.id)}
+							>
+								{cancellingId === reservation.id ? "Cancelling…" : "Cancel"}
+							</Button>
+						)}
+					</div>
+				))}
+				{!loading && reservations?.content.length === 0 && (
+					<p className="p-3 mb-0">There are no reservations yet.</p>
+				)}
+			</div>
+			<div className="d-none d-md-block">
+			<Table responsive hover className="mb-0">
 				<thead>
 					<tr>
 						<th>Reservation</th>
@@ -80,21 +111,25 @@ export function StationReservations({
 					)}
 				</tbody>
 			</Table>
+			</div>
 			<Card.Footer>
-				<Stack direction="horizontal" gap={3}>
+				<div className="d-flex flex-column flex-sm-row align-items-center justify-content-between gap-2">
 					<span>Showing {reservations?.content.length ?? 0} of {reservations?.page.totalElements ?? 0}</span>
 					{totalPages > 1 && (
-						<Pagination>
+						<>
+							<span className="d-sm-none">Page {page + 1} of {totalPages}</span>
+							<Pagination className="mb-0 flex-wrap justify-content-center">
 							<Pagination.Prev disabled={page === 0 || loading} onClick={() => onPageChange(page - 1)} />
 							{Array.from({ length: totalPages }, (_, index) => (
-								<Pagination.Item key={index} active={page === index} onClick={() => onPageChange(index)}>
+								<Pagination.Item className="d-none d-sm-block" key={index} active={page === index} onClick={() => onPageChange(index)}>
 									{index + 1}
 								</Pagination.Item>
 							))}
 							<Pagination.Next disabled={page + 1 >= totalPages || loading} onClick={() => onPageChange(page + 1)} />
-						</Pagination>
+							</Pagination>
+						</>
 					)}
-				</Stack>
+				</div>
 			</Card.Footer>
 		</Card>
 	);

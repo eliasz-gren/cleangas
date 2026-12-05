@@ -67,7 +67,11 @@ export async function apiFetch(url: string, options: RequestInit = {}) {
 		const csrf = await getCsrfToken();
 		headers.set("X-XSRF-TOKEN", csrf.token);
 	}
-	return fetch(url, { ...options, headers, credentials: "include" });
+	const response = await fetch(url, { ...options, headers, credentials: "include" });
+	if (response.status === 401 && typeof window !== "undefined") {
+		window.dispatchEvent(new Event("cleangas:unauthorized"));
+	}
+	return response;
 }
 
 export async function readJson<T>(response: Response): Promise<T> {

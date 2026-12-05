@@ -72,7 +72,7 @@ export default function Home() {
 	return (
 		<>
 			<AppNavbar id="main-nav" />
-			<Container as="main">
+			<Container as="main" className="py-3">
 				<Stack gap={3}>
 					<div>
 						<h1>Find a charging station</h1>
@@ -116,90 +116,118 @@ export default function Home() {
 						<Card.Header>
 							<Stack direction="horizontal" gap={2}>
 								<strong>Available stations</strong>
-							<Badge bg="secondary">{stations?.page.totalElements ?? "—"}</Badge>
+								<Badge bg="secondary">{stations?.page.totalElements ?? "—"}</Badge>
 							</Stack>
 						</Card.Header>
-						<Table responsive hover>
-							<thead>
-								<tr>
-									<th>Station</th>
-									<th>Vendor</th>
-									<th>Power</th>
-									<th>Connector</th>
-									<th>Price</th>
-									<th> </th>
-								</tr>
-							</thead>
-							<tbody>
-								{loading && (
+						<div className="d-md-none p-3">
+							{loading && <div className="py-3 text-center"><Spinner animation="border" size="sm" /> Loading stations…</div>}
+							{!loading && stations?.content.map((station) => (
+								<Card key={station.id} className="mb-3">
+									<Card.Body>
+										<Card.Title as="h2" className="h5">{station.address}</Card.Title>
+										<Card.Subtitle className="mb-3">{station.city} · {station.vendor}</Card.Subtitle>
+										<dl className="row mb-3">
+											<dt className="col-6">Power</dt><dd className="col-6">{station.power} kW</dd>
+											<dt className="col-6">Connectors</dt><dd className="col-6">{station.connectorAmount} · {station.connectorType}</dd>
+											<dt className="col-6">Price</dt><dd className="col-6">{Number(station.pricePerKwh).toFixed(2)} / kWh</dd>
+										</dl>
+										<Button href={`/stations/${station.id}`} variant="outline-success" className="w-100">
+											View station
+										</Button>
+									</Card.Body>
+								</Card>
+							))}
+							{!loading && !error && stations?.content.length === 0 && (
+								<p className="mb-0">No stations match your search.</p>
+							)}
+						</div>
+						<div className="d-none d-md-block">
+							<Table responsive hover className="mb-0">
+								<thead>
 									<tr>
-										<td colSpan={6}>
-											<Spinner animation="border" size="sm" /> Loading stations…
-										</td>
+										<th>Station</th>
+										<th>Vendor</th>
+										<th>Power</th>
+										<th>Connector</th>
+										<th>Price</th>
+										<th> </th>
 									</tr>
-								)}
-								{!loading &&
-									stations?.content.map((station) => (
-										<tr key={station.id}>
-											<td>
-												<strong>{station.address}</strong>
-												<br />
-												{station.city}
-											</td>
-											<td>{station.vendor}</td>
-											<td>{station.power} kW</td>
-											<td>
-												{station.connectorType}
-												<br />
-												{station.connectorAmount} connectors
-											</td>
-											<td>{Number(station.pricePerKwh).toFixed(2)} / kWh</td>
-											<td>
-												<Button
-									href={`/stations/${station.id}`}
-													size="sm"
-													variant="outline-success"
-												>
-													View station
-												</Button>
+								</thead>
+								<tbody>
+									{loading && (
+										<tr>
+											<td colSpan={6}>
+												<Spinner animation="border" size="sm" /> Loading stations…
 											</td>
 										</tr>
-									))}
-								{!loading && !error && stations?.content.length === 0 && (
-									<tr>
-										<td colSpan={6}>No stations match your search.</td>
-									</tr>
-								)}
-							</tbody>
-						</Table>
+									)}
+									{!loading &&
+										stations?.content.map((station) => (
+											<tr key={station.id}>
+												<td>
+													<strong>{station.address}</strong>
+													<br />
+													{station.city}
+												</td>
+												<td>{station.vendor}</td>
+												<td>{station.power} kW</td>
+												<td>
+													{station.connectorType}
+													<br />
+													{station.connectorAmount} connectors
+												</td>
+												<td>{Number(station.pricePerKwh).toFixed(2)} / kWh</td>
+												<td>
+													<Button
+														href={`/stations/${station.id}`}
+														size="sm"
+														variant="outline-success"
+													>
+														View station
+													</Button>
+												</td>
+											</tr>
+										))}
+									{!loading && !error && stations?.content.length === 0 && (
+										<tr>
+											<td colSpan={6}>No stations match your search.</td>
+										</tr>
+									)}
+								</tbody>
+							</Table>
+						</div>
 						<Card.Footer>
-							<Stack direction="horizontal" gap={3}>
+							<div className="d-flex flex-column flex-sm-row align-items-start align-items-sm-center justify-content-between gap-2">
 								<span>
 									Showing {stations?.content.length ?? 0} of{" "}
 									{stations?.page.totalElements ?? 0}
 								</span>
 								{stations && stations.page.totalPages > 1 && (
-									<Pagination>
-										<Pagination.Prev
-											disabled={page === 0 || loading}
-											onClick={() => setPage(page - 1)}
-										/>
-										{Array.from({ length: stations.page.totalPages }, (_, index) => (
-											<Pagination.Item
-												key={index}
-												active={page === index}
-												onClick={() => setPage(index)}
-											>
-												{index + 1}
-											</Pagination.Item>
-										))}
-										<Pagination.Next
-											disabled={page + 1 >= stations.page.totalPages || loading}
-											onClick={() => setPage(page + 1)}
-										/>
-									</Pagination>
+									<div className="d-flex flex-column align-items-center gap-1 align-self-stretch align-self-sm-auto">
+										<span className="d-sm-none">Page {page + 1} of {stations.page.totalPages}</span>
+										<Pagination className="mb-0 flex-wrap justify-content-center">
+											<Pagination.Prev
+												disabled={page === 0 || loading}
+												onClick={() => setPage(page - 1)}
+											/>
+											{Array.from({ length: stations.page.totalPages }, (_, index) => (
+												<Pagination.Item
+													className="d-none d-sm-block"
+													key={index}
+													active={page === index}
+													onClick={() => setPage(index)}
+												>
+													{index + 1}
+												</Pagination.Item>
+											))}
+											<Pagination.Next
+												disabled={page + 1 >= stations.page.totalPages || loading}
+												onClick={() => setPage(page + 1)}
+											/>
+										</Pagination>
+									</div>
 								)}
-							</Stack>
+							</div>
 						</Card.Footer>
 					</Card>
 				</Stack>

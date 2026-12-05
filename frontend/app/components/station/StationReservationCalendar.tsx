@@ -51,6 +51,19 @@ export function StationReservationCalendar({ stationId }: { stationId: number })
 	const [showOthers, setShowOthers] = useState(true);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState("");
+	const [compactCalendar, setCompactCalendar] = useState(false);
+
+	useEffect(() => {
+		const mediaQuery = window.matchMedia("(max-width: 767.98px)");
+		const updateCalendarView = () => {
+			setCompactCalendar(mediaQuery.matches);
+		};
+
+		updateCalendarView();
+		mediaQuery.addEventListener("change", updateCalendarView);
+		return () => mediaQuery.removeEventListener("change", updateCalendarView);
+	}, []);
+
 	useEffect(() => {
 		let ignore = false;
 		setLoading(true);
@@ -119,8 +132,8 @@ export function StationReservationCalendar({ stationId }: { stationId: number })
 	return (
 		<Card>
 			<Card.Header>
-				<Stack direction="horizontal" gap={3}>
-					<Card.Title>Reservation calendar</Card.Title>
+				<div className="d-flex flex-column flex-md-row align-items-stretch align-items-md-center gap-3">
+					<Card.Title className="mb-0">Reservation calendar</Card.Title>
 					<Form.Check
 						type="switch"
 						id={`show-other-reservations-${stationId}`}
@@ -129,28 +142,37 @@ export function StationReservationCalendar({ stationId }: { stationId: number })
 						onChange={(event) => setShowOthers(event.target.checked)}
 					/>
 					<Button
-						className="ms-auto"
+						className="ms-md-auto"
 						variant="outline-secondary"
 						disabled={ownReservations.length === 0}
 						onClick={() => downloadCalendar(ownReservations)}
 					>
 						Export .ics
 					</Button>
-				</Stack>
+				</div>
 			</Card.Header>
 			<Card.Body>
-				<Stack direction="horizontal" gap={3}>
+				<div className="d-flex flex-wrap gap-3 mb-3">
 					<span><span aria-hidden="true" style={{ color: "#198754" }}>●</span> Your reservations</span>
 					<span><span aria-hidden="true" style={{ color: "#dc3545" }}>●</span> Other users</span>
-				</Stack>
+				</div>
 				{error && <Alert variant="danger">{error}</Alert>}
 				{loading ? (
 					<Spinner animation="border" role="status" aria-label="Loading reservations" />
 				) : (
 					<FullCalendar
+						key={compactCalendar ? "compact" : "wide"}
 						plugins={[bootstrap5Plugin, dayGridPlugin, timeGridPlugin, listPlugin]}
-						initialView="dayGridMonth"
-						headerToolbar={{ start: "prev,next today", center: "title", end: "dayGridMonth,timeGridWeek,listMonth" }}
+						initialView={compactCalendar ? "listMonth" : "dayGridMonth"}
+						headerToolbar={compactCalendar
+							? { start: "prev,next", center: "title", end: "today" }
+							: { start: "prev,next", center: "title", end: "today dayGridMonth,timeGridWeek,listMonth" }}
+						buttons={{
+							today: { text: "Today" },
+							dayGridMonth: { text: "Month" },
+							timeGridWeek: { text: "Week" },
+							listMonth: { text: "List" },
+						}}
 						timeZone="local"
 						height="auto"
 						events={calendarEvents}

@@ -1,0 +1,31 @@
+@media (max-width: 767.98px) {
+	.fc .fc-header-toolbar {
+		align-items: stretch;
+		flex-direction: column;
+		gap: 0.5rem;
+	}
+
+	.fc .fc-toolbar-chunk {
+		display: flex;
+		justify-content: center;
+	}
+
+	.fc .fc-toolbar-title {
+		font-size: 1.1rem;
+	}
+
+	.fc .fc-button {
+		font-size: 0.75rem;
+		padding: 0.25rem 0.4rem;
+	}
+
+	.fc .fc-daygrid-day-number,
+	.fc .fc-col-header-cell-cushion {
+		font-size: 0.75rem;
+		padding: 0.2rem;
+	}
+
+	.fc .fc-list-event-title {
+		overflow-wrap: anywhere;
+	}
+}

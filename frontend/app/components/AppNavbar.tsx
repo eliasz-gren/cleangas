@@ -24,7 +24,7 @@ export function AppNavbar({ id }: { id: string }) {
 					<Navbar.Toggle aria-controls={id} />
 					<Navbar.Collapse id={id}>
 						<Nav className="ms-auto" as="div">
-							<Stack direction="horizontal" gap={3}>
+							<Stack gap={2} className="flex-column flex-sm-row align-items-stretch align-items-sm-center">
 								<ThemeToggle />
 								{loading ? (
 									<Spinner size="sm" animation="border" role="status" aria-label="Checking sign-in" />

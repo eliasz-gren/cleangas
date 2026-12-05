@@ -19,6 +19,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
 	useEffect(() => {
 		let ignore = false;
+		const handleUnauthorized = () => {
+			clearCsrfToken();
+			setUser(null);
+		};
+		window.addEventListener("cleangas:unauthorized", handleUnauthorized);
+
 		apiFetch(`${API}/auth/me`)
 			.then(async (response) => {
 				if (response.status === 401) return null;
@@ -36,6 +42,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
 		return () => {
 			ignore = true;
+			window.removeEventListener("cleangas:unauthorized", handleUnauthorized);
 		};
 	}, []);
 

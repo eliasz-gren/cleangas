@@ -11,6 +11,7 @@ import {
 import type { Route } from "./+types/root";
 import { AuthProvider } from "./auth";
 import "bootstrap/dist/css/bootstrap.min.css";
+import "./responsive.css";
 import { Alert, Container } from "react-bootstrap";
 
 type Theme = "light" | "dark";

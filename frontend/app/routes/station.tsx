@@ -103,7 +103,7 @@ export default function StationPage() {
 	return (
 		<>
 			<AppNavbar id="station-nav" />
-			<Container as="main">
+			<Container as="main" className="py-3">
 				<Stack gap={4}>
 					<div>
 						<Button href="/" variant="link">All stations</Button>

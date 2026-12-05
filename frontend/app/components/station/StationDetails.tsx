@@ -12,18 +12,18 @@ export function StationDetails({
 }) {
 	return (
 		<>
-			<Row className="align-items-center">
+			<Row className="align-items-center g-3 mb-3">
 				<Col>
-					<h1>{station.address}</h1>
+					<h1 className="h2 mb-2">{station.address}</h1>
 					<p>{station.vendor} · {station.city}</p>
 				</Col>
 				{canReserve && (
-					<Col className="text-end">
+					<Col xs={12} sm="auto" className="d-grid d-sm-block">
 						<Button variant="success" onClick={onReserve}>Reserve this station</Button>
 					</Col>
 				)}
 			</Row>
-			<Row>
+			<Row className="g-3">
 				<Col sm={6} lg={3}>
 					<DetailCard label="Charging power" value={`${station.power} kW`} />
 				</Col>

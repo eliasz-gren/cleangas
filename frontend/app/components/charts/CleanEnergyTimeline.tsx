@@ -48,7 +48,7 @@ export function CleanEnergyTimeline({
 	};
 	const layout: PlotParams["layout"] = {
 		autosize: true,
-		height: 500,
+		height: 420,
 		margin: { top: 16, right: 24, bottom: 56, left: 64 },
 		showlegend: false,
 		hovermode: "x",
@@ -92,7 +92,7 @@ export function CleanEnergyTimeline({
 						layout={layout}
 						config={{ displayModeBar: false, responsive: true }}
 						useResizeHandler
-						style={{ width: "100%", height: "500px" }}
+						style={{ width: "100%", height: "min(420px, 90vw)" }}
 					/>
 				)}
 			</Card.Body>

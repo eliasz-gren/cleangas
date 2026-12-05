@@ -132,7 +132,7 @@ export function ReservationModal({
 	const lastAvailableDate = localDateValue(localDay(2));
 
 	return (
-		<Modal show={show} onHide={onHide} centered scrollable size="xl">
+		<Modal show={show} onHide={onHide} centered scrollable size="xl" fullscreen="sm-down">
 			<Modal.Header closeButton>
 				<Modal.Title>Reserve a connector</Modal.Title>
 			</Modal.Header>
@@ -183,7 +183,7 @@ export function ReservationModal({
 					/>
 				</Stack>
 			</Modal.Body>
-			<Modal.Footer>
+			<Modal.Footer className="flex-column flex-sm-row align-items-stretch">
 				<Button variant="secondary" onClick={onHide}>Close</Button>
 				<Button
 					variant="outline-success"
