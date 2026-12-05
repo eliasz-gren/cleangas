@@ -18,10 +18,16 @@ import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
+import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpServletResponseWrapper;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import org.springframework.security.web.csrf.CsrfToken;
+import org.springframework.security.web.csrf.CsrfTokenRepository;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -38,7 +44,7 @@ public class SecurityConfig {
     SecurityFilterChain securityFilterChain(
             HttpSecurity http,
             CookieBearerTokenResolver bearerTokenResolver,
-            CookieCsrfTokenRepository csrfTokenRepository
+            CsrfTokenRepository csrfTokenRepository
     ) throws Exception {
         http
                 .cors(Customizer.withDefaults())
@@ -76,7 +82,7 @@ public class SecurityConfig {
     }
 
     @Bean
-    CookieCsrfTokenRepository csrfTokenRepository(
+    CsrfTokenRepository csrfTokenRepository(
             @Value("${cleangas.security.cookie-secure:}") String secureCookieSetting,
             @Value("${cleangas.security.cookie-same-site:Strict}") String cookieSameSite,
             @Value("${cleangas.security.cookie-partitioned:false}") boolean partitionedCookie,
@@ -88,9 +94,35 @@ public class SecurityConfig {
         CookieCsrfTokenRepository repository = CookieCsrfTokenRepository.withHttpOnlyFalse();
         repository.setCookieCustomizer(cookie -> cookie
                 .secure(secureCookie || partitionedCookie)
-                .sameSite(cookieSameSite)
-                .partitioned(partitionedCookie));
-        return repository;
+                .sameSite(cookieSameSite));
+        return new CsrfTokenRepository() {
+            @Override
+            public CsrfToken generateToken(HttpServletRequest request) {
+                return repository.generateToken(request);
+            }
+
+            @Override
+            public void saveToken(CsrfToken token, HttpServletRequest request,
+                                 HttpServletResponse response) {
+                HttpServletResponse wrappedResponse = partitionedCookie
+                        ? new HttpServletResponseWrapper(response) {
+                            @Override
+                            public void addCookie(Cookie cookie) {
+                                if ("XSRF-TOKEN".equals(cookie.getName())) {
+                                    cookie.setAttribute("Partitioned", "");
+                                }
+                                super.addCookie(cookie);
+                            }
+                        }
+                        : response;
+                repository.saveToken(token, request, wrappedResponse);
+            }
+
+            @Override
+            public CsrfToken loadToken(HttpServletRequest request) {
+                return repository.loadToken(request);
+            }
+        };
     }
 
     @Bean
