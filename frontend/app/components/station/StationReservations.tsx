@@ -62,7 +62,7 @@ export function StationReservations({
 								</Badge>
 							</td>
 							<td>
-								{reservation.status === "CONFIRMED" && (
+								{reservation.status === "CONFIRMED" && reservation.isMine && (
 									<Button
 										size="sm"
 										variant="outline-danger"

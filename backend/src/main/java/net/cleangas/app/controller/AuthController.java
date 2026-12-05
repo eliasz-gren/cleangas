@@ -1,7 +1,8 @@
 package net.cleangas.app.controller;
 
-import jakarta.validation.Valid;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.validation.Valid;
 import net.cleangas.app.dto.AuthResponse;
 import net.cleangas.app.dto.LoginRequest;
 import net.cleangas.app.dto.RegisterRequest;
@@ -14,6 +15,9 @@ import org.springframework.core.env.Profiles;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseCookie;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.web.bind.annotation.*;
 
@@ -24,22 +28,35 @@ import java.time.Duration;
 public class AuthController {
 
     private final AuthService authService;
+    private final CookieCsrfTokenRepository csrfTokenRepository;
     private final boolean secureCookie;
 
     public AuthController(
             AuthService authService,
+            CookieCsrfTokenRepository csrfTokenRepository,
             @Value("${cleangas.security.cookie-secure:}") String secureCookieSetting,
             Environment environment
     ) {
         this.authService = authService;
+        this.csrfTokenRepository = csrfTokenRepository;
         this.secureCookie = secureCookieSetting.isBlank()
                 ? !environment.acceptsProfiles(Profiles.of("dev"))
                 : Boolean.parseBoolean(secureCookieSetting);
     }
 
     @GetMapping("/csrf")
-    public CsrfToken csrf(CsrfToken csrfToken) {
-        return csrfToken;
+    public CsrfTokenResponse csrf(HttpServletRequest request, HttpServletResponse response) {
+        CsrfToken csrfToken = csrfTokenRepository.loadToken(request);
+        if (csrfToken == null) {
+            csrfToken = csrfTokenRepository.generateToken(request);
+            csrfTokenRepository.saveToken(csrfToken, request, response);
+        }
+        return new CsrfTokenResponse(csrfToken.getHeaderName(), csrfToken.getToken());
+    }
+
+    @GetMapping("/me")
+    public UserResponse currentUser(@AuthenticationPrincipal Jwt jwt) {
+        return authService.getCurrentUser(Long.valueOf(jwt.getSubject()));
     }
 
     @PostMapping("/register")
@@ -79,4 +96,6 @@ public class AuthController {
                 .maxAge(maxAge)
                 .build();
     }
+
+    public record CsrfTokenResponse(String headerName, String token) {}
 }

@@ -85,6 +85,13 @@ public class AuthService {
         return new AuthenticatedUser(toResponse(user), token);
     }
 
+    @Transactional(readOnly = true)
+    public UserResponse getCurrentUser(Long userId) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(InvalidCredentialsException::new);
+        return toResponse(user);
+    }
+
     private UserResponse toResponse(User user) {
         return new UserResponse(user.getId(), user.getEmail(), user.getAlias());
     }

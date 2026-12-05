@@ -1,5 +1,10 @@
 export const API = "http://localhost:8080/api";
-export const CURRENT_USER_ID = 1; // carman is the first user in the sample data
+
+export type AuthUser = {
+	id: number;
+	email: string;
+	alias: string;
+};
 
 export type Page<T> = {
 	content: T[];
@@ -26,14 +31,44 @@ export type Station = {
 
 export type Reservation = {
 	id: number;
-	userId: number;
 	stationId: number;
 	stationAddress: string;
 	stationCity: string;
 	startTime: string;
 	endTime: string;
 	status: "CONFIRMED" | "CANCELLED";
+	isMine: boolean;
 };
+
+type CsrfToken = { headerName: string; token: string };
+
+let csrfTokenRequest: Promise<CsrfToken> | null = null;
+
+export function clearCsrfToken() {
+	csrfTokenRequest = null;
+}
+
+async function getCsrfToken() {
+	if (!csrfTokenRequest) {
+		csrfTokenRequest = fetch(`${API}/auth/csrf`, { credentials: "include" })
+			.then(readJson<CsrfToken>)
+			.catch((error: Error) => {
+				csrfTokenRequest = null;
+				throw error;
+			});
+	}
+	return csrfTokenRequest;
+}
+
+export async function apiFetch(url: string, options: RequestInit = {}) {
+	const headers = new Headers(options.headers);
+	const method = (options.method ?? "GET").toUpperCase();
+	if (!["GET", "HEAD", "OPTIONS"].includes(method)) {
+		const csrf = await getCsrfToken();
+		headers.set("X-XSRF-TOKEN", csrf.token);
+	}
+	return fetch(url, { ...options, headers, credentials: "include" });
+}
 
 export async function readJson<T>(response: Response): Promise<T> {
 	if (!response.ok) {

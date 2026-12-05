@@ -4,9 +4,11 @@ import type { Station } from "../../lib";
 export function StationDetails({
 	station,
 	onReserve,
+	canReserve,
 }: {
 	station: Station;
 	onReserve: () => void;
+	canReserve: boolean;
 }) {
 	return (
 		<>
@@ -15,9 +17,11 @@ export function StationDetails({
 					<h1>{station.address}</h1>
 					<p>{station.vendor} · {station.city}</p>
 				</Col>
-				<Col className="text-end">
-					<Button variant="success" onClick={onReserve}>Reserve this station</Button>
-				</Col>
+				{canReserve && (
+					<Col className="text-end">
+						<Button variant="success" onClick={onReserve}>Reserve this station</Button>
+					</Col>
+				)}
 			</Row>
 			<Row>
 				<Col sm={6} lg={3}>

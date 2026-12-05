@@ -1,11 +1,9 @@
 import { useEffect, useState } from "react";
-import { useParams } from "react-router";
+import { Link, useParams } from "react-router";
 import {
 	Alert,
 	Button,
 	Container,
-	Nav,
-	Navbar,
 	Spinner,
 	Stack,
 } from "react-bootstrap";
@@ -13,8 +11,9 @@ import { ReservationModal } from "../components/station/ReservationModal";
 import { StationReservationCalendar } from "../components/station/StationReservationCalendar";
 import { StationDetails } from "../components/station/StationDetails";
 import { StationReservations } from "../components/station/StationReservations";
-import { ThemeToggle } from "../components/ThemeToggle";
-import { API, readJson, type Page, type Reservation, type Station } from "../lib";
+import { AppNavbar } from "../components/AppNavbar";
+import { useAuth } from "../auth";
+import { API, apiFetch, readJson, type Page, type Reservation, type Station } from "../lib";
 
 export function meta() {
 	return [{ title: "CleanGas · Station details" }];
@@ -22,6 +21,7 @@ export function meta() {
 
 export default function StationPage() {
 	const { stationId } = useParams();
+	const { user, loading: authLoading } = useAuth();
 	const id = Number(stationId);
 	const [station, setStation] = useState<Station | null>(null);
 	const [reservations, setReservations] = useState<Page<Reservation> | null>(null);
@@ -42,7 +42,7 @@ export default function StationPage() {
 			sort: "startTime,asc",
 		});
 		const data = await readJson<Page<Reservation>>(
-			await fetch(`${API}/reservations/station/${id}?${params}`),
+			await apiFetch(`${API}/reservations/station/${id}?${params}`),
 		);
 		setReservations(data);
 	}
@@ -51,19 +51,19 @@ export default function StationPage() {
 		let ignore = false;
 		setLoading(true);
 		Promise.all([
-			fetch(`${API}/stations?page=0&size=1000&sort=id,asc`).then(
+			apiFetch(`${API}/stations?page=0&size=1000&sort=id,asc`).then(
 				readJson<Page<Station>>,
 			),
-			(async () => {
+			user && !authLoading ? (async () => {
 				const params = new URLSearchParams({
 					page: String(page),
 					size: "8",
 					sort: "startTime,asc",
 				});
 				return readJson<Page<Reservation>>(
-					await fetch(`${API}/reservations/station/${id}?${params}`),
+					await apiFetch(`${API}/reservations/station/${id}?${params}`),
 				);
-			})(),
+			})() : Promise.resolve(null),
 		])
 			.then(([stationPage, reservationPage]) => {
 				if (ignore) return;
@@ -80,13 +80,13 @@ export default function StationPage() {
 		return () => {
 			ignore = true;
 		};
-	}, [id, page]);
+	}, [id, page, user, authLoading]);
 
 	async function cancelReservation(reservationId: number) {
 		if (!window.confirm("Cancel this reservation?")) return;
 		try {
 			await readJson<Reservation>(
-				await fetch(`${API}/reservations/${reservationId}/cancel`, {
+				await apiFetch(`${API}/reservations/${reservationId}/cancel`, {
 					method: "PATCH",
 				}),
 			);
@@ -98,20 +98,7 @@ export default function StationPage() {
 
 	return (
 		<>
-			<Navbar bg="body" expand="lg">
-				<Container>
-					<Navbar.Brand href="/">CleanGas</Navbar.Brand>
-					<Navbar.Toggle aria-controls="station-nav" />
-					<Navbar.Collapse id="station-nav">
-						<Nav className="ms-auto" as="div">
-							<Stack direction="horizontal" gap={3}>
-								<ThemeToggle />
-								<Navbar.Text>Signed in as <strong>carman</strong></Navbar.Text>
-							</Stack>
-						</Nav>
-					</Navbar.Collapse>
-				</Container>
-			</Navbar>
+			<AppNavbar id="station-nav" />
 			<Container as="main">
 				<Stack gap={4}>
 					<div>
@@ -122,23 +109,41 @@ export default function StationPage() {
 					</div>
 					{station && (
 						<>
-							<StationDetails station={station} onReserve={() => setShowBooking(true)} />
-							<StationReservationCalendar stationId={station.id} />
-							<StationReservations
-								reservations={reservations}
-								page={page}
-								totalPages={reservations?.page.totalPages ?? 0}
-								loading={loading}
-								onPageChange={setPage}
-								onCancel={cancelReservation}
-							/>
-							<ReservationModal
+							<StationDetails
 								station={station}
-								show={showBooking}
-								onHide={() => setShowBooking(false)}
-								onReserved={loadReservations}
+								canReserve={Boolean(user)}
+								onReserve={() => setShowBooking(true)}
 							/>
-							{timeZone && <Alert variant="secondary">All reservation times are shown in your local time zone ({timeZone}).</Alert>}
+							{authLoading ? (
+								<Spinner animation="border" role="status" aria-label="Checking sign-in" />
+							) : user ? (
+								<>
+									<StationReservationCalendar stationId={station.id} />
+									<StationReservations
+										reservations={reservations}
+										page={page}
+										totalPages={reservations?.page.totalPages ?? 0}
+										loading={loading}
+										onPageChange={setPage}
+										onCancel={cancelReservation}
+									/>
+									<ReservationModal
+										station={station}
+										show={showBooking}
+										onHide={() => setShowBooking(false)}
+										onReserved={loadReservations}
+									/>
+									{timeZone && (
+										<Alert variant="secondary">
+											All reservation times are shown in your local time zone ({timeZone}).
+										</Alert>
+									)}
+								</>
+							) : (
+								<Alert variant="info">
+									<Link to="/login">Sign in</Link> to view reservations and reserve this station.
+								</Alert>
+							)}
 						</>
 					)}
 				</Stack>

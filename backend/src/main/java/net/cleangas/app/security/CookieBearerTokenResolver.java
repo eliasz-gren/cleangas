@@ -15,6 +15,17 @@ public class CookieBearerTokenResolver implements BearerTokenResolver {
 
     @Override
     public String resolve(HttpServletRequest request) throws OAuth2AuthenticationException {
+        String method = request.getMethod();
+        String requestPath = request.getRequestURI().substring(request.getContextPath().length());
+        String servletPath = request.getServletPath();
+        boolean publicAuthPath = isPublicAuthPath(requestPath) || isPublicAuthPath(servletPath);
+        boolean publicApiRead = "GET".equals(method)
+                && (isPublicApiRead(requestPath) || isPublicApiRead(servletPath));
+        boolean publicDocs = isPublicDocsPath(requestPath) || isPublicDocsPath(servletPath);
+        if (publicAuthPath || publicApiRead || publicDocs || "OPTIONS".equals(method)) {
+            return null;
+        }
+
         Cookie[] cookies = request.getCookies();
         if (cookies == null) return null;
 
@@ -23,5 +34,25 @@ public class CookieBearerTokenResolver implements BearerTokenResolver {
                 .map(Cookie::getValue)
                 .findFirst()
                 .orElse(null);
+    }
+
+    private boolean isPublicAuthPath(String path) {
+        return path != null
+                && (path.equals("/api/auth")
+                || (path.startsWith("/api/auth/") && !path.equals("/api/auth/me")));
+    }
+
+    private boolean isPublicApiRead(String path) {
+        return path != null
+                && (path.startsWith("/api/stations/")
+                || path.equals("/api/stations")
+                || path.equals("/api/reservations/availability"));
+    }
+
+    private boolean isPublicDocsPath(String path) {
+        return path != null
+                && (path.equals("/swagger-ui.html")
+                || path.startsWith("/swagger-ui/")
+                || path.startsWith("/v3/api-docs"));
     }
 }

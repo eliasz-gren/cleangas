@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Alert, Button, Modal, Spinner, Stack } from "react-bootstrap";
 import { localDateValue, localDay, localTimeValue } from "../../carbon";
-import { API, CURRENT_USER_ID, readJson, type Reservation, type Station } from "../../lib";
+import { API, apiFetch, readJson, type Reservation, type Station } from "../../lib";
 import { GenerationMixPanel } from "./GenerationMixPanel";
 import { ReservationFields } from "./ReservationFields";
 import { useGenerationMixForecast } from "./useGenerationMixForecast";
@@ -88,7 +88,7 @@ export function ReservationModal({
 			const params = new URLSearchParams({ stationId: String(station.id), ...interval });
 			setAvailability(
 				await readJson<boolean>(
-					await fetch(`${API}/reservations/availability?${params}`),
+					await apiFetch(`${API}/reservations/availability?${params}`),
 				),
 			);
 		} catch (error) {
@@ -109,11 +109,10 @@ export function ReservationModal({
 		setBookingError("");
 		try {
 			await readJson<Reservation>(
-				await fetch(`${API}/reservations`, {
+				await apiFetch(`${API}/reservations`, {
 					method: "POST",
 					headers: { "Content-Type": "application/json" },
 					body: JSON.stringify({
-						userId: CURRENT_USER_ID,
 						stationId: station.id,
 						...interval,
 					}),

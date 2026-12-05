@@ -9,6 +9,7 @@ import {
 } from "react-router";
 
 import type { Route } from "./+types/root";
+import { AuthProvider } from "./auth";
 import "bootstrap/dist/css/bootstrap.min.css";
 import { Alert, Container } from "react-bootstrap";
 
@@ -67,7 +68,9 @@ export default function App() {
 
 	return (
 		<ThemeContext.Provider value={{ theme, toggleTheme }}>
-			<Outlet />
+			<AuthProvider>
+				<Outlet />
+			</AuthProvider>
 		</ThemeContext.Provider>
 	);
 }

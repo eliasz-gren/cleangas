@@ -8,8 +8,6 @@ import {
 	Container,
 	Form,
 	InputGroup,
-	Nav,
-	Navbar,
 	Pagination,
 	Row,
 	Spinner,
@@ -17,8 +15,8 @@ import {
 	Table,
 } from "react-bootstrap";
 import type { Route } from "./+types/home";
-import { ThemeToggle } from "../components/ThemeToggle";
-import { API, readJson, type Page, type Station } from "../lib";
+import { AppNavbar } from "../components/AppNavbar";
+import { API, apiFetch, readJson, type Page, type Station } from "../lib";
 
 export function meta({}: Route.MetaArgs) {
 	return [
@@ -46,7 +44,7 @@ export default function Home() {
 		});
 		if (filters.vendor) params.set("vendor", filters.vendor);
 		if (filters.city) params.set("city", filters.city);
-		fetch(`${API}/stations?${params}`)
+		apiFetch(`${API}/stations?${params}`)
 			.then(readJson<Page<Station>>)
 			.then((data) => {
 				if (!ignore) {
@@ -73,22 +71,7 @@ export default function Home() {
 
 	return (
 		<>
-			<Navbar bg="body" expand="lg">
-				<Container>
-					<Navbar.Brand href="/">
-						CleanGas
-					</Navbar.Brand>
-					<Navbar.Toggle aria-controls="main-nav" />
-					<Navbar.Collapse id="main-nav">
-						<Nav className="ms-auto" as="div">
-							<Stack direction="horizontal" gap={3}>
-								<ThemeToggle />
-								<Navbar.Text>Signed in as <strong>carman</strong></Navbar.Text>
-							</Stack>
-						</Nav>
-					</Navbar.Collapse>
-				</Container>
-			</Navbar>
+			<AppNavbar id="main-nav" />
 			<Container as="main">
 				<Stack gap={3}>
 					<div>

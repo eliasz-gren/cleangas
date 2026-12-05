@@ -6,7 +6,7 @@ import listPlugin from "@fullcalendar/react/list";
 import timeGridPlugin from "@fullcalendar/react/timegrid";
 import type { EventInput } from "@fullcalendar/react";
 import { Alert, Button, Card, Form, Spinner, Stack } from "react-bootstrap";
-import { API, CURRENT_USER_ID, readJson, type Page, type Reservation } from "../../lib";
+import { API, apiFetch, readJson, type Page, type Reservation } from "../../lib";
 import "bootstrap-icons/font/bootstrap-icons.css";
 import "@fullcalendar/react/skeleton.css";
 import "@fullcalendar/bootstrap5/theme.css";
@@ -59,13 +59,13 @@ export function StationReservationCalendar({ stationId }: { stationId: number })
 		async function loadReservations() {
 			const firstParams = new URLSearchParams({ page: "0", size: String(pageSize), sort: "startTime,asc" });
 			const firstPage = await readJson<Page<Reservation>>(
-				await fetch(`${API}/reservations/station/${stationId}?${firstParams}`),
+				await apiFetch(`${API}/reservations/station/${stationId}?${firstParams}`),
 			);
 			const remainingPages = await Promise.all(
 				Array.from({ length: Math.max(0, firstPage.page.totalPages - 1) }, async (_, index) => {
 					const params = new URLSearchParams({ page: String(index + 1), size: String(pageSize), sort: "startTime,asc" });
 					return readJson<Page<Reservation>>(
-						await fetch(`${API}/reservations/station/${stationId}?${params}`),
+						await apiFetch(`${API}/reservations/station/${stationId}?${params}`),
 					);
 				}),
 			);
@@ -96,15 +96,15 @@ export function StationReservationCalendar({ stationId }: { stationId: number })
 		[reservations],
 	);
 	const ownReservations = useMemo(
-		() => activeReservations.filter((reservation) => reservation.userId === CURRENT_USER_ID),
+		() => activeReservations.filter((reservation) => reservation.isMine),
 		[activeReservations],
 	);
 	const visibleReservations = useMemo(
-		() => activeReservations.filter((reservation) => showOthers || reservation.userId === CURRENT_USER_ID),
+		() => activeReservations.filter((reservation) => showOthers || reservation.isMine),
 		[activeReservations, showOthers],
 	);
 	const calendarEvents = useMemo<EventInput[]>(() => visibleReservations.map((reservation) => {
-		const isCurrentUser = reservation.userId === CURRENT_USER_ID;
+		const isCurrentUser = reservation.isMine;
 		const color = isCurrentUser ? "#198754" : "#dc3545";
 		return {
 			id: String(reservation.id),
