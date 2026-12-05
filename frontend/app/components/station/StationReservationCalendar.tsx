@@ -46,7 +46,7 @@ function downloadCalendar(reservations: Reservation[]) {
 	URL.revokeObjectURL(url);
 }
 
-export function StationReservationCalendar({ stationId }: { stationId: number }) {
+export function StationReservationCalendar({ stationId, refreshKey = 0 }: { stationId: number; refreshKey?: number }) {
 	const [reservations, setReservations] = useState<Reservation[]>([]);
 	const [showOthers, setShowOthers] = useState(true);
 	const [loading, setLoading] = useState(true);
@@ -102,7 +102,7 @@ export function StationReservationCalendar({ stationId }: { stationId: number })
 		return () => {
 			ignore = true;
 		};
-	}, [stationId]);
+	}, [stationId, refreshKey]);
 
 	const activeReservations = useMemo(
 		() => reservations.filter((reservation) => reservation.status !== "CANCELLED"),

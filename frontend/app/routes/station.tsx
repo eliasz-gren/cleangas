@@ -42,6 +42,7 @@ export default function StationPage() {
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState("");
 	const [showBooking, setShowBooking] = useState(false);
+	const [calendarRefreshKey, setCalendarRefreshKey] = useState(0);
 	const [timeZone, setTimeZone] = useState("");
 
 	useEffect(() => {
@@ -51,6 +52,11 @@ export default function StationPage() {
 	async function loadReservations() {
 		const data = await fetchReservations(id, page);
 		setReservations(data);
+	}
+
+	async function handleReservationCreated() {
+		await loadReservations();
+		setCalendarRefreshKey((key) => key + 1);
 	}
 
 	useEffect(() => {
@@ -120,7 +126,7 @@ export default function StationPage() {
 								<Spinner animation="border" role="status" aria-label="Checking sign-in" />
 							) : user ? (
 								<>
-									<StationReservationCalendar stationId={station.id} />
+									<StationReservationCalendar stationId={station.id} refreshKey={calendarRefreshKey} />
 									<StationReservations
 										reservations={reservations}
 										page={page}
@@ -133,7 +139,7 @@ export default function StationPage() {
 										station={station}
 										show={showBooking}
 										onHide={() => setShowBooking(false)}
-										onReserved={loadReservations}
+										onReserved={handleReservationCreated}
 									/>
 									{timeZone && (
 										<Alert variant="secondary">
