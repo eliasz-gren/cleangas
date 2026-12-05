@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import lombok.Getter;
+import lombok.Setter;
 
 @Entity
 @Table(name = "users")
@@ -25,6 +26,11 @@ public class User {
     @Getter
     private String alias;
 
+    @Setter
+    @Column(name = "password_hash", length = 100)
+    @Getter
+    private String passwordHash;
+
     protected User() {
 
     }
@@ -33,4 +39,11 @@ public class User {
         this.email = email;
         this.alias = alias;
     }
+
+    public User(String email, String alias, String passwordHash) {
+        this.email = email;
+        this.alias = alias;
+        this.passwordHash = passwordHash;
+    }
+
 }

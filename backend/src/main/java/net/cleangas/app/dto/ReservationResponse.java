@@ -6,11 +6,11 @@ import java.time.Instant;
 
 public record ReservationResponse(
         Long id,
-        Long userId,
         Long stationId,
         String stationAddress,
         String stationCity,
         Instant startTime,
         Instant endTime,
-        Reservation.ReservationStatus status
+        Reservation.ReservationStatus status,
+        boolean isMine
 ) {}

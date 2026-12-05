@@ -106,11 +106,14 @@ class ReservationServiceIntegrationTest {
             Instant end
     ) {
         return new ReservationRequest(
-                user.getId(),
                 station.getId(),
                 start,
                 end
         );
+    }
+
+    private ReservationResponse createReservation(User user, ReservationRequest request) {
+        return reservationService.create(request, user.getId());
     }
 
 
@@ -124,11 +127,11 @@ class ReservationServiceIntegrationTest {
         ReservationRequest request = request(user, station, start, end);
 
         // When
-        ReservationResponse result = reservationService.create(request);
+        ReservationResponse result = createReservation(user, request);
 
         // Then
         assertNotNull(result.id());
-        assertEquals(user.getId(), result.userId());
+        assertTrue(result.isMine());
         assertEquals(station.getId(), result.stationId());
         assertEquals(
                 Reservation.ReservationStatus.CONFIRMED,
@@ -147,7 +150,7 @@ class ReservationServiceIntegrationTest {
         // When & Then
         assertThrows(
                 InvalidReservationException.class,
-                () -> reservationService.create(request)
+                () -> createReservation(user, request)
         );
     }
 
@@ -155,13 +158,12 @@ class ReservationServiceIntegrationTest {
     void reservationServiceRejectsNonexistentStation() {
         // Given
         User user = createUser();
-        ReservationRequest request =
-                new ReservationRequest(user.getId(), -999L, start, end);
+        ReservationRequest request = new ReservationRequest(-999L, start, end);
 
         // When & Then
         assertThrows(
                 NotFoundException.class,
-                () -> reservationService.create(request)
+                () -> createReservation(user, request)
         );
     }
 
@@ -169,13 +171,12 @@ class ReservationServiceIntegrationTest {
     void reservationServiceRejectsNonexistentUser() {
         // Given
         ChargingStation station = createStation(2);
-        ReservationRequest request =
-                new ReservationRequest(-999L, station.getId(), start, end);
+        ReservationRequest request = new ReservationRequest(station.getId(), start, end);
 
         // When & Then
         assertThrows(
                 NotFoundException.class,
-                () -> reservationService.create(request)
+                () -> reservationService.create(request, -999L)
         );
     }
 
@@ -192,13 +193,13 @@ class ReservationServiceIntegrationTest {
         ReservationRequest request3 = request(user3, station, start, end);
 
         // When
-        reservationService.create(request1);
-        reservationService.create(request2);
+        createReservation(user1, request1);
+        createReservation(user2, request2);
 
         // Then
         assertThrows(
                 ReservationConflictException.class,
-                () -> reservationService.create(request3)
+                () -> createReservation(user3, request3)
         );
     }
 
@@ -216,9 +217,9 @@ class ReservationServiceIntegrationTest {
                 request(user2, station, end, end.plusSeconds(3600));
 
         // When
-        reservationService.create(firstRequest);
+        createReservation(user1, firstRequest);
         ReservationResponse result =
-                reservationService.create(secondRequest);
+                createReservation(user2, secondRequest);
 
         // Then
         assertNotNull(result.id());
@@ -230,13 +231,11 @@ class ReservationServiceIntegrationTest {
         User user = createUser();
         ChargingStation station = createStation(1);
 
-        ReservationResponse created = reservationService.create(
-                request(user, station, start, end)
-        );
+        ReservationResponse created = createReservation(user, request(user, station, start, end));
 
         // When
         ReservationResponse cancelled =
-                reservationService.cancel(created.id());
+                reservationService.cancel(created.id(), user.getId());
 
         // Then
         assertEquals(
@@ -251,16 +250,14 @@ class ReservationServiceIntegrationTest {
         User user = createUser();
         ChargingStation station = createStation(1);
 
-        ReservationResponse created = reservationService.create(
-                request(user, station, start, end)
-        );
+        ReservationResponse created = createReservation(user, request(user, station, start, end));
 
-        reservationService.cancel(created.id());
+        reservationService.cancel(created.id(), user.getId());
 
         // When & Then
         assertThrows(
                 ReservationConflictException.class,
-                () -> reservationService.cancel(created.id())
+                () -> reservationService.cancel(created.id(), user.getId())
         );
     }
 
@@ -271,16 +268,12 @@ class ReservationServiceIntegrationTest {
         User user2 = createUser();
         ChargingStation station = createStation(1);
 
-        ReservationResponse first = reservationService.create(
-                request(user1, station, start, end)
-        );
+        ReservationResponse first = createReservation(user1, request(user1, station, start, end));
 
-        reservationService.cancel(first.id());
+        reservationService.cancel(first.id(), user1.getId());
 
         // When
-        ReservationResponse second = reservationService.create(
-                request(user2, station, start, end)
-        );
+        ReservationResponse second = createReservation(user2, request(user2, station, start, end));
 
         // Then
         assertNotNull(second.id());
@@ -302,7 +295,7 @@ class ReservationServiceIntegrationTest {
                         station.getId(), start, end
                 );
 
-        reservationService.create(request(user, station, start, end));
+        createReservation(user, request(user, station, start, end));
 
         boolean availableAfterBooking =
                 reservationService.checkAvailability(
@@ -322,8 +315,8 @@ class ReservationServiceIntegrationTest {
         ChargingStation station = createStation(2);
 
         // When
-        reservationService.create(request(user1, station, start, end));
-        reservationService.create(request(user2, station, start, end));
+        createReservation(user1, request(user1, station, start, end));
+        createReservation(user2, request(user2, station, start, end));
 
         boolean available = reservationService.checkAvailability(
                 station.getId(), start, end
@@ -362,26 +355,25 @@ class ReservationServiceIntegrationTest {
     }
 
     @Test
-    void reservationServiceReturnsAllReservationsPaginated() {
-        long existingReservationCount = reservationRepository.count();
+    void reservationServiceReturnsCurrentUsersReservationsPaginated() {
         User user = createUser();
         ChargingStation station = createStation(3);
 
-        reservationService.create(request(user, station, start, end));
-        reservationService.create(request(user, station, start.plusSeconds(7200), end.plusSeconds(7200)));
-        reservationService.create(request(user, station, start.plusSeconds(14400), end.plusSeconds(14400)));
+        createReservation(user, request(user, station, start, end));
+        createReservation(user, request(user, station, start.plusSeconds(7200), end.plusSeconds(7200)));
+        createReservation(user, request(user, station, start.plusSeconds(14400), end.plusSeconds(14400)));
 
         Pageable pageable = PageRequest.of(
                 0, 2, Sort.by("id").ascending()
         );
 
-        Page<ReservationResponse> result = reservationService.getAll(pageable);
+        Page<ReservationResponse> result = reservationService.getMine(user.getId(), pageable);
 
         assertEquals(2, result.getContent().size());
         assertEquals(2, result.getSize());
         assertEquals(0, result.getNumber());
-        assertEquals(existingReservationCount + 3, result.getTotalElements());
-        assertEquals((existingReservationCount + 4) / 2, result.getTotalPages());
+        assertEquals(3, result.getTotalElements());
+        assertEquals(2, result.getTotalPages());
     }
 
     @Test
@@ -389,9 +381,9 @@ class ReservationServiceIntegrationTest {
         User user = createUser();
         ChargingStation station = createStation(3);
 
-        reservationService.create(request(user, station, start, end));
-        reservationService.create(request(user, station, start.plusSeconds(7200), end.plusSeconds(7200)));
-        reservationService.create(request(user, station, start.plusSeconds(14400), end.plusSeconds(14400)));
+        createReservation(user, request(user, station, start, end));
+        createReservation(user, request(user, station, start.plusSeconds(7200), end.plusSeconds(7200)));
+        createReservation(user, request(user, station, start.plusSeconds(14400), end.plusSeconds(14400)));
 
         Pageable firstPage = PageRequest.of(
                 0, 2, Sort.by("id").ascending()
@@ -401,9 +393,9 @@ class ReservationServiceIntegrationTest {
         );
 
         Page<ReservationResponse> firstResult =
-                reservationService.getByUser(user.getId(), firstPage);
+                reservationService.getMine(user.getId(), firstPage);
         Page<ReservationResponse> secondResult =
-                reservationService.getByUser(user.getId(), secondPage);
+                reservationService.getMine(user.getId(), secondPage);
 
         assertEquals(2, firstResult.getContent().size());
         assertEquals(1, secondResult.getContent().size());
@@ -416,18 +408,18 @@ class ReservationServiceIntegrationTest {
         User user = createUser();
         ChargingStation station = createStation(2);
 
-        reservationService.create(request(user, station, start, end));
+        createReservation(user, request(user, station, start, end));
 
         // When
         Pageable pageable = PageRequest.of(
                 0, 10, Sort.by("id").ascending()
         );
         Page<ReservationResponse> results =
-                reservationService.getByUser(user.getId(), pageable);
+                reservationService.getMine(user.getId(), pageable);
 
         // Then
         assertEquals(1, results.getContent().size());
-        assertEquals(user.getId(), results.getContent().getFirst().userId());
+        assertTrue(results.getContent().getFirst().isMine());
         assertEquals(1, results.getTotalElements());
         assertEquals(1, results.getTotalPages());
     }
@@ -438,18 +430,19 @@ class ReservationServiceIntegrationTest {
         User user = createUser();
         ChargingStation station = createStation(2);
 
-        reservationService.create(request(user, station, start, end));
+        createReservation(user, request(user, station, start, end));
 
         // When
         Pageable pageable = PageRequest.of(
                 0, 10, Sort.by("id").ascending()
         );
         Page<ReservationResponse> results =
-                reservationService.getByStation(station.getId(), pageable);
+                reservationService.getByStation(station.getId(), user.getId(), pageable);
 
         // Then
         assertEquals(1, results.getContent().size());
         assertEquals(station.getId(), results.getContent().getFirst().stationId());
+        assertTrue(results.getContent().getFirst().isMine());
         assertEquals(1, results.getTotalElements());
         assertEquals(1, results.getTotalPages());
     }

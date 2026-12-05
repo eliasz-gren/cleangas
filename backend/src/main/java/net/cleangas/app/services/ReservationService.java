@@ -36,18 +36,13 @@ public class ReservationService {
     }
 
     @Transactional(readOnly = true)
-    public Page<ReservationResponse> getAll(Pageable pageable) {
-        return repository.findAll(pageable).map(this::toResponse);
-    }
-
-    @Transactional(readOnly = true)
-    public ReservationResponse getById(Long id) {
-        return toResponse(repository.findById(id)
-                .orElseThrow(() -> new NotFoundException("Reservation not found")));
+    public Page<ReservationResponse> getMine(Long userId, Pageable pageable) {
+        return repository.findByUserId(userId, pageable)
+                .map(reservation -> toResponse(reservation, userId));
     }
 
     @Transactional
-    public ReservationResponse create(ReservationRequest request) {
+    public ReservationResponse create(ReservationRequest request, Long userId) {
         Instant start = request.startTime();
         Instant end = request.endTime();
         validateReservationRange(start, end);
@@ -56,7 +51,7 @@ public class ReservationService {
                 .findByIdForUpdate(request.stationId())
                 .orElseThrow(() -> new NotFoundException("Station not found"));
 
-        User user = userRepository.findById(request.userId())
+        User user = userRepository.findById(userId)
                 .orElseThrow(() -> new NotFoundException("User not found"));
 
         if (!hasAvailableConnectors(station, start, end)) {
@@ -71,13 +66,17 @@ public class ReservationService {
                 .status(Reservation.ReservationStatus.CONFIRMED)
                 .build();
 
-        return toResponse(repository.save(reservation));
+        return toResponse(repository.save(reservation), userId);
     }
 
     @Transactional
-    public ReservationResponse cancel(Long reservationId) {
+    public ReservationResponse cancel(Long reservationId, Long userId) {
         Reservation reservation = repository.findByIdForUpdate(reservationId)
                 .orElseThrow(() -> new NotFoundException("Reservation not found"));
+
+        if (!reservation.getUser().getId().equals(userId)) {
+            throw new NotFoundException("Reservation not found");
+        }
 
         stationRepository.findByIdForUpdate(
                 reservation.getStation().getId()
@@ -89,19 +88,23 @@ public class ReservationService {
 
         reservation.setStatus(Reservation.ReservationStatus.CANCELLED);
 
-        return toResponse(reservation);
+        return toResponse(reservation, userId);
     }
 
     @Transactional(readOnly = true)
-    public Page<ReservationResponse> getByUser(Long userId, Pageable pageable) {
-        return repository.findByUserId(userId, pageable)
-                .map(this::toResponse);
+    public ReservationResponse getById(Long reservationId, Long userId) {
+        Reservation reservation = repository.findById(reservationId)
+                .orElseThrow(() -> new NotFoundException("Reservation not found"));
+        if (!reservation.getUser().getId().equals(userId)) {
+            throw new NotFoundException("Reservation not found");
+        }
+        return toResponse(reservation, userId);
     }
 
     @Transactional(readOnly = true)
-    public Page<ReservationResponse> getByStation(Long stationId, Pageable pageable) {
+    public Page<ReservationResponse> getByStation(Long stationId, Long userId, Pageable pageable) {
         return repository.findByStationId(stationId, pageable)
-                .map(this::toResponse);
+                .map(reservation -> toResponse(reservation, userId));
     }
 
     @Transactional(readOnly = true)
@@ -138,16 +141,16 @@ public class ReservationService {
         return booked < station.getConnectorAmount();
     }
 
-    private ReservationResponse toResponse(Reservation reservation) {
+    private ReservationResponse toResponse(Reservation reservation, Long viewerId) {
         return new ReservationResponse(
                 reservation.getId(),
-                reservation.getUser().getId(),
                 reservation.getStation().getId(),
                 reservation.getStation().getAddress(),
                 reservation.getStation().getCity(),
                 reservation.getStartTime(),
                 reservation.getEndTime(),
-                reservation.getStatus()
+                reservation.getStatus(),
+                reservation.getUser().getId().equals(viewerId)
         );
     }
 }

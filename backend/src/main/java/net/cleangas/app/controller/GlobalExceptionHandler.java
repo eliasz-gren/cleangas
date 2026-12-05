@@ -1,7 +1,9 @@
 package net.cleangas.app.controller;
 
-import net.cleangas.app.exceptions.NotFoundException;
+import net.cleangas.app.exceptions.AccountConflictException;
+import net.cleangas.app.exceptions.InvalidCredentialsException;
 import net.cleangas.app.exceptions.InvalidReservationException;
+import net.cleangas.app.exceptions.NotFoundException;
 import net.cleangas.app.exceptions.ReservationConflictException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -37,6 +39,26 @@ public class GlobalExceptionHandler {
                 ex.getMessage()
         );
         problemDetail.setTitle("Invalid reservation");
+        return problemDetail;
+    }
+
+    @ExceptionHandler(AccountConflictException.class)
+    public ProblemDetail handleAccountConflict(AccountConflictException ex) {
+        ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(
+                HttpStatus.CONFLICT,
+                "Unable to create an account with the provided details"
+        );
+        problemDetail.setTitle("Registration failed");
+        return problemDetail;
+    }
+
+    @ExceptionHandler(InvalidCredentialsException.class)
+    public ProblemDetail handleInvalidCredentials(InvalidCredentialsException ex) {
+        ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(
+                HttpStatus.UNAUTHORIZED,
+                ex.getMessage()
+        );
+        problemDetail.setTitle("Invalid credentials");
         return problemDetail;
     }
 }

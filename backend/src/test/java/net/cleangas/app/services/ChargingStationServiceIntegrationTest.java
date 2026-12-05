@@ -104,7 +104,6 @@ class ChargingStationServiceIntegrationTest {
             Instant end
     ) {
         return new ReservationRequest(
-                user.getId(),
                 station.getId(),
                 start,
                 end

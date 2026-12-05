@@ -1,5 +1,6 @@
 package net.cleangas.app.controller;
 
+import jakarta.validation.Valid;
 import net.cleangas.app.dto.ReservationRequest;
 import net.cleangas.app.dto.ReservationResponse;
 import net.cleangas.app.services.ReservationService;
@@ -14,6 +15,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.Instant;
@@ -29,13 +32,14 @@ public class ReservationController {
         this.service = service;
     }
 
-    @GetMapping
-    @Operation(summary = "List reservations", description = "Returns all reservations as a page.")
+    @GetMapping("/me")
+    @Operation(summary = "List my reservations", description = "Returns reservations belonging to the authenticated user.")
     @ApiResponse(responseCode = "200", description = "Reservation page returned")
-    public Page<ReservationResponse> getAll(
+    public Page<ReservationResponse> getMine(
+            @AuthenticationPrincipal Jwt jwt,
             @PageableDefault(size = 10, sort = "id", direction = Sort.Direction.ASC)
             @ParameterObject Pageable pageable) {
-        return service.getAll(pageable);
+        return service.getMine(userId(jwt), pageable);
     }
 
     @GetMapping("/{id}")
@@ -45,8 +49,9 @@ public class ReservationController {
             @ApiResponse(responseCode = "404", description = "Reservation not found")
     })
     public ReservationResponse getById(
+            @AuthenticationPrincipal Jwt jwt,
             @Parameter(description = "Reservation ID") @PathVariable Long id) {
-        return service.getById(id);
+        return service.getById(id, userId(jwt));
     }
 
     @PostMapping
@@ -54,48 +59,42 @@ public class ReservationController {
     @Operation(summary = "Create a reservation", description = "Books a station for the requested time range.")
     @ApiResponses({
             @ApiResponse(responseCode = "201", description = "Reservation created"),
-            @ApiResponse(responseCode = "400", description = "Invalid time range or station is fully booked"),
-            @ApiResponse(responseCode = "404", description = "User or station not found")
+            @ApiResponse(responseCode = "400", description = "Invalid time range"),
+            @ApiResponse(responseCode = "404", description = "Station not found"),
+            @ApiResponse(responseCode = "409", description = "Station is fully booked")
     })
     public ReservationResponse create(
             @io.swagger.v3.oas.annotations.parameters.RequestBody(
-                    description = "User, station, and requested reservation time range",
+                    description = "Station and requested reservation time range; user is taken from the authenticated account",
                     required = true
             )
-            @RequestBody ReservationRequest request) {
-        return service.create(request);
+            @Valid @RequestBody ReservationRequest request,
+            @AuthenticationPrincipal Jwt jwt) {
+        return service.create(request, userId(jwt));
     }
 
     @PatchMapping("/{id}/cancel")
     @Operation(summary = "Cancel a reservation", description = "Marks an existing reservation as cancelled.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Reservation cancelled"),
-            @ApiResponse(responseCode = "400", description = "Reservation is already cancelled"),
-            @ApiResponse(responseCode = "404", description = "Reservation not found")
+            @ApiResponse(responseCode = "404", description = "Reservation not found or not owned by the current user"),
+            @ApiResponse(responseCode = "409", description = "Reservation is already cancelled")
     })
     public ReservationResponse cancel(
+            @AuthenticationPrincipal Jwt jwt,
             @Parameter(description = "Reservation ID") @PathVariable Long id) {
-        return service.cancel(id);
-    }
-
-    @GetMapping("/user/{userId}")
-    @Operation(summary = "List reservations for a user", description = "Returns a page of reservations belonging to the user.")
-    @ApiResponse(responseCode = "200", description = "Reservation page returned")
-    public Page<ReservationResponse> getByUser(
-            @Parameter(description = "User ID") @PathVariable Long userId,
-            @PageableDefault(size = 10, sort = "id", direction = Sort.Direction.ASC)
-            @ParameterObject Pageable pageable) {
-        return service.getByUser(userId, pageable);
+        return service.cancel(id, userId(jwt));
     }
 
     @GetMapping("/station/{stationId}")
     @Operation(summary = "List reservations for a station", description = "Returns a page of reservations for the station.")
     @ApiResponse(responseCode = "200", description = "Reservation page returned")
     public Page<ReservationResponse> getByStation(
+            @AuthenticationPrincipal Jwt jwt,
             @Parameter(description = "Charging station ID") @PathVariable Long stationId,
             @PageableDefault(size = 10, sort = "id", direction = Sort.Direction.ASC)
             @ParameterObject Pageable pageable) {
-        return service.getByStation(stationId, pageable);
+        return service.getByStation(stationId, userId(jwt), pageable);
     }
 
     @GetMapping("/availability")
@@ -113,5 +112,9 @@ public class ReservationController {
             @RequestParam Instant endTime
     ) {
         return service.checkAvailability(stationId, startTime, endTime);
+    }
+
+    private Long userId(Jwt jwt) {
+        return Long.valueOf(jwt.getSubject());
     }
 }
