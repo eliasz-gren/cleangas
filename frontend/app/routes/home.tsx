@@ -109,7 +109,7 @@ export default function Home() {
 					</Card>
 					{error && (
 						<Alert variant="danger">
-							{error} Make sure the backend is running at localhost:8080.
+							{error} Check that the backend API is available.
 						</Alert>
 					)}
 					<Card>

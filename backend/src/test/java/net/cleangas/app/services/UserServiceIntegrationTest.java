@@ -33,7 +33,7 @@ class UserServiceIntegrationTest {
 
     @Container
     static final PostgreSQLContainer postgres =
-            new PostgreSQLContainer("postgres:16-alpine");
+            new PostgreSQLContainer("postgres:17-alpine");
 
     @DynamicPropertySource
     static void configureProperties(DynamicPropertyRegistry registry) {
