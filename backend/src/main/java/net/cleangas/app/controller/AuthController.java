@@ -1,6 +1,5 @@
 package net.cleangas.app.controller;
 
-import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import net.cleangas.app.dto.AuthResponse;
@@ -24,7 +23,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseCookie;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.web.bind.annotation.*;
 
@@ -36,21 +34,18 @@ import java.time.Duration;
 public class AuthController {
 
     private final AuthService authService;
-    private final CookieCsrfTokenRepository csrfTokenRepository;
     private final boolean secureCookie;
     private final String cookieSameSite;
     private final boolean partitionedCookie;
 
     public AuthController(
             AuthService authService,
-            CookieCsrfTokenRepository csrfTokenRepository,
             @Value("${cleangas.security.cookie-secure:}") String secureCookieSetting,
             @Value("${cleangas.security.cookie-same-site:Strict}") String cookieSameSite,
             @Value("${cleangas.security.cookie-partitioned:false}") boolean partitionedCookie,
             Environment environment
     ) {
         this.authService = authService;
-        this.csrfTokenRepository = csrfTokenRepository;
         this.secureCookie = secureCookieSetting.isBlank()
                 ? !environment.acceptsProfiles(Profiles.of("dev"))
                 : Boolean.parseBoolean(secureCookieSetting);
@@ -68,12 +63,7 @@ public class AuthController {
             description = "CSRF token returned",
             content = @Content(schema = @Schema(implementation = CsrfTokenResponse.class))
     )
-    public CsrfTokenResponse csrf(HttpServletRequest request, HttpServletResponse response) {
-        CsrfToken csrfToken = csrfTokenRepository.loadToken(request);
-        if (csrfToken == null) {
-            csrfToken = csrfTokenRepository.generateToken(request);
-            csrfTokenRepository.saveToken(csrfToken, request, response);
-        }
+    public CsrfTokenResponse csrf(CsrfToken csrfToken) {
         return new CsrfTokenResponse(csrfToken.getHeaderName(), csrfToken.getToken());
     }
 
